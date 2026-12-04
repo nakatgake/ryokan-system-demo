@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173b36"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="/ryokan-system-demo/assets/icon.svg"><link rel="apple-touch-icon" href="/ryokan-system-demo/assets/icon-192.png"><title>旅館業務システム</title>
+<style>
+
+:root{--ink:#28352f;--muted:#626e65;--paper:#f3f4f0;--green:#314f42;--line:#dce1d8;--red:#a13d32;--blue:#42677e;--yellow:#f6f1df;--white:#fff;--header-height:82px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Yu Gothic UI",Meiryo,sans-serif}
+button,input,select,textarea{font:inherit}
+button,a.btn{cursor:pointer;border:1px solid transparent;border-radius:5px;padding:9px 16px;background:var(--green);color:white;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;font-weight:600;line-height:1.5;min-height:40px;transition:background .15s,border-color .15s}
+button:hover,a.btn:hover{filter:brightness(.94)}
+button:disabled{opacity:.42;cursor:not-allowed}
+button.secondary,a.btn.secondary{background:white;border-color:var(--line);color:var(--ink)}
+button.danger{background:var(--red)}
+button.small{padding:6px 11px;font-size:13px;min-height:34px}
+button.link-button{padding:5px 8px;color:var(--muted);background:transparent;border:0}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #99b7a9;outline-offset:3px}
+input,select,textarea{border:1px solid #c9cec4;border-radius:4px;background:white;padding:10px 11px;width:100%;color:var(--ink);min-height:42px}
+input:focus,select:focus,textarea:focus{outline:2px solid #b7cbbd;outline-offset:1px}
+textarea{min-height:110px;resize:vertical}
+input[type=checkbox]{width:17px;min-height:17px;vertical-align:middle;accent-color:var(--green)}
+label{display:block;margin:10px 0;font-weight:500}
+label small{display:block;font-weight:400;margin:4px 0 8px}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.035em}
+h2{font-size:21px;line-height:1.5;font-weight:650;margin-bottom:16px}
+h3{font-size:16px;line-height:1.6;font-weight:650}
+small,.muted{color:var(--muted);font-size:12px}
+p{margin-bottom:15px}
+header{background:#fff;color:var(--ink);padding:16px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:0;z-index:10;border-bottom:1px solid var(--line);min-height:var(--header-height)}
+.brand{display:flex;align-items:center;gap:15px}
+.mark{display:flex;align-items:center;justify-content:center;width:39px;height:39px;background:#edf0e9;border:1px solid #d7dfd1;border-radius:4px;color:var(--green);font-family:serif;font-size:22px}
+.mark svg{width:24px;height:24px}
+.icon{width:18px;height:18px;flex-shrink:0;vertical-align:middle}
+.warning{background:#963e33;color:#fff;border-bottom-color:#84372e}
+.warning .mark{background:#ffffff10;color:#fff;border-color:#ffffff50}
+.warning .statusline,.warning #deviceMenu>summary{color:#f1dbd6}
+.warning #alertCount{color:#fff;border-color:#ffffff40;background:#ffffff10}
+.warning .header-tools>.secondary{background:#fff;color:#6b3029}
+.statusline{font-size:11px;letter-spacing:.02em;color:var(--muted);margin-top:2px}
+#alertCount{font-size:22px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums;border:1px solid var(--line);background:#f6f7f2;padding:5px 13px;border-radius:4px;color:var(--green)}
+.toolbar,.header-tools{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.header-tools{gap:12px}
+#deviceMenu{position:relative;margin:0}
+#deviceMenu>summary{list-style:none;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);padding:8px;cursor:pointer}
+#deviceMenu>summary::-webkit-details-marker{display:none}
+.device-options{position:absolute;right:0;top:46px;background:white;color:var(--ink);border:1px solid var(--line);box-shadow:0 8px 24px #26352618;padding:20px;width:280px;border-radius:6px;z-index:25}
+.device-options button{width:100%;margin-top:9px}
+.device-options h3{margin-bottom:5px}
+.workspace-nav{display:flex;align-items:center;justify-content:space-between;background:white;border-bottom:1px solid var(--line);padding:0 32px;min-height:58px}
+.workspace-nav .workspace-label{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.05em}
+.workspace-nav .workspace-link{color:var(--muted);background:none;border:0;padding:16px 0;min-height:58px}
+.workspace-nav .workspace-link:hover{color:var(--green)}
+.dashboard{max-width:1740px;margin:auto;display:grid;grid-template-columns:minmax(330px,.82fr) minmax(530px,1.35fr);gap:28px;padding:30px 32px}
+.lane{min-width:0}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.section-title h2{margin:0;font-size:18px}
+.section-title small{font-size:11px}
+.panel,.card{background:white;border:1px solid var(--line);border-radius:6px;padding:24px;margin-bottom:18px;box-shadow:none}
+.alert{border-left:3px solid #b39a50;background:#fcfaf2;padding:22px 24px}
+.alert.red{border-color:#ad5145;background:#fff8f5}
+.alert.blue{border-color:#60889e;background:#f4f8fa}
+.alert h3{font-size:21px;margin:12px 0 8px;font-weight:650}
+.alert .time{font-size:28px;font-weight:600;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.alert p{margin-bottom:12px}
+.alert button{margin-top:8px;min-height:42px}
+.tag{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid #dde1d7;border-radius:3px;background:#f2f4ed;font-size:11px;font-weight:500;line-height:1.7}
+.alert .tag{background:transparent;border-color:currentColor;color:#7d6b3e}
+.alert.red .tag{color:#954c42}
+.alert.blue .tag{color:#557c91}
+.count-pill{display:inline-block;background:#e9ece3;padding:1px 7px;margin-left:8px;border-radius:3px;font-size:12px;font-weight:500}
+.operation-tabs{display:flex;align-items:center;border-bottom:1px solid var(--line);margin-bottom:18px;gap:22px;overflow-x:auto}
+.operation-tabs button{white-space:nowrap;border-radius:0;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:10px 1px 12px;font-size:13px}
+.operation-tabs button.active{border-bottom-color:var(--green);color:var(--green);font-weight:650}
+.room-summary{display:flex;gap:24px;align-items:center;border:1px solid var(--line);border-bottom:0;background:#fafbf7;padding:15px 20px;border-radius:5px 5px 0 0}
+.room-summary strong{font-size:22px;font-weight:600;margin-right:5px;font-variant-numeric:tabular-nums}
+.room-summary span{font-size:12px;color:var(--muted)}
+.room-table{background:white;border:1px solid var(--line);border-radius:0 0 5px 5px;overflow:auto}
+.room-table table{border:0;min-width:530px}
+.room-table th{font-size:11px;color:var(--muted);font-weight:500;padding:11px 16px;background:white}
+.room-table td{padding:15px 16px;border-left:0;border-right:0;vertical-align:middle}
+.room-table th{border-left:0;border-right:0}
+.room-table tr:last-child td{border-bottom:0}
+.room-table .room-number{font-size:20px;font-weight:600;letter-spacing:.05em}
+.room-table .room-number small{font-size:10px;font-weight:400;letter-spacing:0;margin-left:3px}
+.room-table .toolbar{flex-wrap:nowrap;gap:6px}
+.room-table .amount{font-variant-numeric:tabular-nums;font-size:14px}
+.stay-status{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:#697267}
+.stay-status.active{color:var(--green)}
+.stay-status:before{content:'';width:6px;height:6px;border-radius:50%;background:#c2c8bc}
+.stay-status.active:before{background:#5a8063}
+.online{color:#54755b}
+.offline{color:#94998f}
+.room-footnote{font-size:11px;color:var(--muted);margin:12px 0}
+.settings-layout{max-width:1370px;margin:auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;padding:36px 40px}
+.settings-nav{align-self:start;position:sticky;top:110px}
+.settings-nav .nav-caption{font-size:11px;color:var(--muted);letter-spacing:.1em;margin:0 0 12px 14px}
+.settings-nav button{display:flex;justify-content:flex-start;width:100%;background:transparent;color:#687065;border:0;border-radius:4px;padding:12px 14px;margin-bottom:3px;font-weight:450;font-size:14px;gap:11px}
+.settings-nav button.active{background:#e7ece1;color:var(--green);font-weight:600}
+.settings-nav .nav-separator{border-top:1px solid var(--line);margin:20px 0 14px}
+.settings-main{min-width:0}
+.page-heading{margin-bottom:28px}
+.page-heading h2{font-size:25px;font-weight:600;letter-spacing:.03em;margin-bottom:7px}
+.page-heading p{font-size:13px;color:var(--muted);margin:0}
+.form-section{padding:24px 28px;border-bottom:1px solid var(--line)}
+.form-section:last-of-type{border-bottom:0}
+.form-section h3{margin-bottom:6px}
+.form-section>p{font-size:12px;color:var(--muted);max-width:600px}
+.settings-form{padding:0;overflow:hidden}
+.setting-row{display:grid;grid-template-columns:minmax(150px,.85fr) minmax(200px,1.3fr);gap:30px;align-items:start;margin:20px 0}
+.setting-row>label{margin:9px 0}
+.setting-row .field-help{font-size:12px;color:var(--muted);margin-top:7px}
+.form-actions{display:flex;justify-content:space-between;align-items:center;gap:15px;background:#fafbf7;border-top:1px solid var(--line);padding:18px 28px}
+.form-actions small{font-size:11px}
+.form-actions .save-state{color:#9a6e28}
+.master-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.master-toolbar p{margin:0;font-size:12px;color:var(--muted)}
+.editor-table{min-width:620px}
+.editor-table th{font-size:12px;font-weight:500}
+.editor-table td{vertical-align:middle;padding:12px}
+.editor-table .price-input{max-width:115px}
+.editor-table .delete-cell{width:65px}
+.editor-table input{font-size:13px}
+.master-row .remove-row{font-size:12px;color:#996158;background:white;border:1px solid var(--line);padding:7px 10px}
+.facility-editor{padding:24px;border:1px solid var(--line);border-radius:5px;background:white;margin:16px 0}
+.facility-editor .row-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+.facility-editor .row-heading strong{font-weight:600}
+.facility-editor .form-grid{grid-template-columns:1fr 1fr 1fr;gap:16px}
+.facility-editor textarea{font:13px/1.8 ui-monospace,monospace;min-height:170px}
+.facility-editor .slot-tools{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.facility-editor .slot-tools label{flex:1;min-width:115px}
+.facility-editor .slot-tools button{margin-bottom:10px}
+.slot-limit{font-size:12px;color:var(--green);margin:10px 0}
+.settings-bottom{display:flex;justify-content:space-between;align-items:center;padding:20px 0}
+.guest-shell{max-width:920px;margin:auto;padding:32px 24px}
+.hero{padding:24px 0 26px;border-bottom:1px solid var(--line);margin-bottom:16px;background:none;border-radius:0}
+.hero h2{font-size:25px;font-weight:500;margin-bottom:10px;letter-spacing:.05em}
+.hero .toolbar{margin-top:20px}
+.hero p{font-size:12px;color:var(--muted)}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.menu-item{padding:22px;margin:0}
+.menu-item h3{min-height:28px}
+.menu-item .toolbar{justify-content:space-between}
+.menu-item input{width:65px}
+.price{font-size:23px;font-weight:500;font-variant-numeric:tabular-nums;margin:22px 0}
+.perk{color:#956b2b}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 18px}
+.tabs button{white-space:nowrap;background:transparent;color:var(--muted);border:1px solid transparent;font-weight:450}
+.tabs button.active{border-color:#cbd6c7;background:#e9eee3;color:var(--green);font-weight:600}
+table{border-collapse:collapse;width:100%;background:white}
+th,td{border:1px solid var(--line);padding:12px;text-align:left;vertical-align:top}
+th{background:#f6f7f2}
+td button{min-width:65px}
+.table-wrap{overflow-x:auto}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.narrow{max-width:450px;margin:9vh auto;padding:36px}
+.center{text-align:center}
+.big-button{font-size:17px;padding:15px;width:100%;margin-top:12px;min-height:52px}
+.chat{max-height:340px;overflow:auto;background:#f5f6f1;border:1px solid var(--line);border-radius:4px;padding:14px}
+.bubble{padding:10px 14px;background:white;border:1px solid #e3e6dc;border-radius:5px;margin:8px 0;max-width:90%;overflow-wrap:anywhere}
+.bubble.front{margin-left:auto;background:#eaf0e4;border-color:#d9e2d1}
+.call-box{position:fixed;bottom:22px;right:22px;z-index:30;background:#293c32;color:white;padding:26px;border-radius:6px;box-shadow:0 12px 45px #19241d38;width:min(410px,calc(100% - 32px))}
+.call-box h2{font-size:22px}
+.call-box small{color:#d4dfd7}
+.call-box button{min-height:46px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#293c32;color:white;padding:13px 22px;border-radius:5px;z-index:60;max-width:90vw;font-size:13px}
+dialog{border:1px solid var(--line);border-radius:7px;width:min(920px,94vw);max-height:90vh;padding:0;color:var(--ink);box-shadow:0 20px 70px #1e2b2430}
+dialog::backdrop{background:#1e2b2466}
+dialog .close{float:right}
+.dialog-heading{padding:24px 28px 0}
+.dialog-heading h2{font-size:25px;margin-bottom:4px}
+.dialog-heading .toolbar{margin:20px 0}
+.detail-tabs{display:flex;gap:25px;margin:0;padding:0 28px;border-bottom:1px solid var(--line);overflow:auto}
+.detail-tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);padding:14px 0;white-space:nowrap}
+.detail-tabs button.active{color:var(--green);border-bottom-color:var(--green)}
+.detail-body{padding:26px 28px}
+.detail-total{display:flex;justify-content:space-between;align-items:end;padding:0 0 22px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.detail-total span{font-size:13px;color:var(--muted)}
+.detail-total strong{font-size:32px;font-weight:500;font-variant-numeric:tabular-nums}
+.dialog-footer{padding:20px 28px;border-top:1px solid var(--line);background:#fafbf7;display:flex;justify-content:space-between;align-items:center;gap:15px}
+.dialog-footer small{max-width:320px}
+.check-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 15px}
+.check-grid label{border:1px solid var(--line);padding:10px;margin:0;border-radius:4px;font-size:13px}
+canvas{width:100%;height:180px;background:white;border:1px dashed #a1b0a0;border-radius:4px;touch-action:none}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit}
+details{margin:14px 0}
+summary{cursor:pointer;font-weight:600;padding:8px 0}
+.empty{padding:65px 25px;background:#fff;border:1px solid var(--line);border-radius:6px;text-align:center;color:var(--muted)}
+.empty .empty-icon{display:flex;margin:0 auto 19px;width:48px;height:48px;align-items:center;justify-content:center;border:1px solid #d8dfd0;border-radius:50%;color:#819272}
+.empty .empty-icon svg{width:24px;height:24px}
+.empty h3{color:#52604f;font-size:16px;margin-bottom:7px;font-weight:500}
+.empty p{font-size:12px;margin:0}
+.signature{max-width:360px;background:white;border:1px solid var(--line)}
+.notice{padding:13px 16px;background:#f4f1e5;border-left:2px solid #baa56a;border-radius:2px;font-size:12px}
+.split{display:flex;justify-content:space-between;gap:14px;align-items:center}
+.stack>*+*{margin-top:12px}
+footer{padding:24px 20px;text-align:center;color:#9a9e94;font-size:10px;letter-spacing:.05em}
+.print-card{max-width:620px}
+.print-card p{color:var(--muted);font-size:13px}
+.print-card a{margin-top:10px}
+.mobile-only{display:none}
+[hidden]{display:none!important}
+
+@media(min-width:1101px){.lane:first-child{position:sticky;top:110px;align-self:start;max-height:calc(100vh - 135px);overflow:auto;padding-right:5px;scrollbar-width:thin}
+}
+
+@media(max-width:1100px){.dashboard{grid-template-columns:1fr;gap:25px;padding:24px}
+.settings-layout{gap:25px;padding:28px 24px;grid-template-columns:190px 1fr}
+.settings-nav{top:100px}
+.setting-row{gap:20px;grid-template-columns:1fr}
+.form-section{padding:22px}
+.settings-nav button{font-size:13px}
+.room-table table{min-width:530px}
+}
+
+@media(max-width:650px){:root{--header-height:74px}
+body{font-size:14px}
+header{padding:12px 16px;gap:10px;flex-wrap:wrap}
+.brand{gap:10px}
+.mark{width:32px;height:32px}
+.mark svg{width:21px;height:21px}
+h1{font-size:16px}
+.statusline{font-size:10px}
+.header-tools{gap:5px;margin-left:auto}
+.header-tools #alertCount{font-size:15px;padding:5px 8px}
+.header-tools>button{padding:6px 9px;font-size:11px;min-height:32px}
+#deviceMenu>summary{font-size:0;padding:7px}
+#deviceMenu>summary .icon{width:19px;height:19px}
+.device-options{right:0;top:35px}
+.workspace-nav{padding:0 16px;min-height:50px;font-size:13px}
+.workspace-nav .workspace-link{min-height:50px;padding:12px 0}
+.dashboard{padding:20px 14px;gap:22px}
+.section-title h2{font-size:17px}
+.section-title small{font-size:10px}
+.operation-tabs{gap:20px}
+.operation-tabs button{font-size:12px}
+.room-summary{gap:22px;padding:12px 15px}
+.room-summary strong{font-size:20px}
+.room-table td{padding:12px}
+.room-table th{padding:10px 12px}
+.alert{padding:19px}
+.alert h3{font-size:20px}
+.empty{padding:40px 20px}
+.settings-layout{display:block;padding:20px 16px}
+.settings-nav{position:static;display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:24px}
+.settings-nav .nav-caption,.settings-nav .nav-separator{display:none}
+.settings-nav button{white-space:nowrap;width:auto;padding:9px 12px;margin:0;font-size:12px}
+.settings-nav button .icon{display:none}
+.page-heading{margin-bottom:20px}
+.page-heading h2{font-size:23px}
+.form-section{padding:20px}
+.form-actions{padding:16px 20px;align-items:flex-start}
+.form-actions small{max-width:150px}
+.form-actions button{font-size:12px;white-space:nowrap}
+.setting-row{gap:0;margin:12px 0}
+.form-grid,.facility-editor .form-grid{grid-template-columns:1fr}
+.facility-editor{padding:18px}
+.guest-shell{padding:20px 16px}
+.hero{padding-top:8px}
+.hero h2{font-size:23px}
+.hero p{font-size:11px}
+.tabs{gap:0}
+.tabs button{font-size:12px;padding:8px 12px}
+.menu-grid{grid-template-columns:1fr}
+.menu-item{padding:20px}
+.menu-item h3{min-height:0}
+.price{margin:16px 0}
+.panel,.card{padding:20px}
+.settings-form{padding:0}
+.big-button{font-size:16px}
+.dialog-heading{padding:20px 20px 0}
+.detail-tabs{padding:0 20px;gap:20px;font-size:12px}
+.detail-body{padding:20px}
+.dialog-footer{padding:18px 20px;align-items:stretch;flex-direction:column}
+.dialog-footer button{width:100%}
+.check-grid{grid-template-columns:1fr}
+.form-grid{gap:6px}
+.narrow{margin:6vh 16px;padding:26px}
+.call-box{padding:22px;bottom:16px;right:16px}
+.table-wrap table{min-width:430px}
+}
+
+
+
+
+/* Operations: readable at a glance, with a separate desk workspace. */
+body[data-role=front],body[data-role=driver]{--paper:#F1F5F9;--ink:#1C1917;--muted:#57534E;--green:#1E3F32;--line:#E2E8F0;font-size:16px;line-height:1.7}
+button,a.btn{min-height:48px;border-radius:8px;font-size:14px;font-weight:500;transition:background .15s,border-color .15s,transform .15s}
+button:active,a.btn:active{transform:scale(.985)}button.small{min-height:48px;font-size:14px;padding:10px 12px}
+input,select,textarea{min-height:48px;border-radius:8px;font-size:16px}
+input[type=checkbox]{min-height:18px}
+body[data-role=front] #header,body[data-role=driver] #header{background:#0F172A;color:#F8FAFC;min-height:76px;border-bottom:0;padding:12px 28px}
+body[data-role=front] #header .mark,body[data-role=driver] #header .mark{background:#ffffff0a;border-color:#ffffff40;color:#F8FAFC;border-radius:6px}
+body[data-role=front] #header .statusline,body[data-role=driver] #header .statusline,body[data-role=front] #deviceMenu>summary,body[data-role=driver] #deviceMenu>summary{color:#CBD5E1;font-size:12px}
+body[data-role=front] #header.warning{background:#0F172A;box-shadow:inset 0 -4px #DC2626}
+body[data-role=front] #alertCount{background:#1E293B;color:#F8FAFC;border-color:#475569;font-size:28px;font-weight:500;border-radius:8px;min-height:52px;padding:8px 18px}
+body[data-role=front] #header.warning #alertCount{background:#FEF2F2;color:#991B1B;border-color:#FECACA}
+.statusline{font-size:12px}.header-tools{gap:16px}.icon{width:20px;height:20px;stroke-width:1.75}
+.workspace-nav{padding:0 28px;min-height:52px;gap:24px}.workspace-modes{display:flex;align-items:stretch;gap:24px}
+.workspace-modes button{min-height:52px;border:0;border-bottom:3px solid transparent;border-radius:0;padding:12px 0;background:transparent;color:#57534E;white-space:nowrap;font-size:15px}
+.workspace-modes button.selected{border-bottom-color:#1E3F32;color:#1E3F32;font-weight:600}
+.workspace-nav .workspace-link{min-height:52px;padding:12px 0;font-size:14px!important;white-space:nowrap}
+.dashboard{max-width:1840px;grid-template-columns:minmax(300px,.68fr) minmax(0,1.65fr);gap:28px;padding:24px 28px}
+.lane:first-child{position:static;max-height:none;overflow:visible;padding-right:0}
+body.ops-focused .dashboard{display:block;max-width:1360px;margin:auto}
+body.ops-focused .dashboard>.lane:first-child{display:none}
+.section-title{align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:20px}
+.section-title h2{font-size:22px;font-weight:500}.section-title small{font-size:13px}
+.panel,.card{border-radius:8px;border-color:#E2E8F0;padding:24px;box-shadow:0 4px 20px -2px rgba(28,25,23,.05),0 1px 3px rgba(28,25,23,.03)}
+.alert{border:1px solid #F3E5BA;border-left:6px solid #D5A329;background:#FFFBEB;border-radius:8px;padding:24px;color:#854D0E}
+.alert.red{background:#FEF2F2;border:1px solid #FECACA;border-left:6px solid #DC2626;color:#991B1B}
+.alert.blue{background:#EFF6FF;border:1px solid #BFDBFE;border-left:6px solid #2563EB;color:#1E40AF}
+.alert h3{font-size:22px;line-height:1.5;font-weight:500;margin:14px 0 12px}.alert p{font-size:15px;line-height:1.8}
+.alert .tag{background:transparent;border:0;padding:0;font-size:13px;color:inherit}.alert .time{font-size:30px;font-weight:500;letter-spacing:0;font-variant-numeric:tabular-nums}.alert [data-eta]{font-size:14px}
+.alert button{min-height:48px;background:white;color:inherit;border:1px solid currentColor;border-radius:8px;margin-top:16px}
+.operation-tabs{gap:24px;flex-wrap:wrap;overflow:visible;border-bottom:1px solid #D4DDE4;margin-bottom:20px}
+.operation-tabs button{min-height:52px;padding:12px 0;font-size:14px;border-bottom-width:3px}
+.room-summary{gap:32px;padding:20px 24px;min-height:80px;border-radius:8px 8px 0 0;background:#fff}
+.room-summary strong{font-size:28px;font-weight:500;margin-right:8px}.room-summary span{font-size:14px}
+.room-table{border-radius:0 0 8px 8px;overflow-x:auto}.room-table table{min-width:720px;table-layout:fixed}
+.room-table th{background:#F8FAFC;font-size:13px;white-space:nowrap;font-weight:500;padding:16px 12px;border-left:0;border-right:0}
+.room-table th:nth-child(1){width:76px}.room-table th:nth-child(2){width:auto}.room-table th:nth-child(3){width:96px}.room-table th:nth-child(4){width:100px}.room-table th:nth-child(5){width:174px}
+.room-table td{padding:18px 12px;vertical-align:middle;font-size:14px;border-color:#E2E8F0}
+.room-table tr:has(.stay-status.active){background:#fff}.room-table tbody tr:hover{background:#F8FAFC}
+.room-table .room-number{font-size:24px;font-weight:500;white-space:nowrap;display:block;letter-spacing:0;line-height:1.4}
+.room-table .room-number small{display:block;font-size:12px;margin:4px 0 0}
+.room-table .toolbar{gap:8px;flex-wrap:wrap}.room-table .toolbar button{white-space:nowrap;font-size:14px}
+.room-guest{font-size:15px;font-weight:500;margin:6px 0}.room-period{font-size:13px;color:#57534E;margin:6px 0;line-height:1.8;font-variant-numeric:tabular-nums}.room-table [data-action=edit-stay]{margin-top:6px;font-size:13px;min-height:44px}
+.room-table .amount{font-size:16px;white-space:nowrap}.stay-status{font-size:13px}.online{color:#047857}.offline{color:#64748B}
+.room-footnote{font-size:13px;max-width:none;margin-top:16px;line-height:1.8}
+.settings-layout{grid-template-columns:210px minmax(0,1fr);gap:36px;padding:32px 28px}.settings-nav button{min-height:48px;font-size:15px}.page-heading h2{font-size:27px;font-weight:500}.page-heading p{font-size:15px}.setting-row .field-help,.field-help{font-size:13px;color:#57534E;line-height:1.8}.editor-table input,.editor-table select{font-size:15px}.editor-table th{font-size:14px}.settings-bottom{gap:20px;flex-wrap:wrap;position:sticky;bottom:0;z-index:5;padding:16px 20px;margin-top:20px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border:1px solid #E2E8F0;border-radius:8px;box-shadow:0 -4px 16px rgba(15,23,42,.04)}.settings-bottom button{min-height:48px}.save-state{font-size:13px!important}
+.narrow{border-radius:12px;max-width:480px;padding:36px}.narrow h2{font-size:26px;font-weight:500}
+.empty{padding:40px 24px;min-height:190px;border-radius:8px;background:#fff}.empty h3{font-size:18px}.empty p{font-size:14px}
+.advance-section{margin-top:20px}.advance-add summary{font-size:18px;font-weight:500;min-height:48px;padding:8px 0}.advance-add:not([open]){background:#F8FAFC;box-shadow:none}.advance-add form{margin-top:20px}
+.booking-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 24px;margin:0}.booking-facts div{min-width:0}.booking-facts dt{font-size:13px;color:#57534E;margin-bottom:6px}.booking-facts dd{margin:0;font-size:16px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.advance-section .advance-note{border-top:1px solid #E2E8F0;padding-top:16px;margin:20px 0 0;font-size:14px}.advance-list-row h3{font-size:18px}.advance-list-row p{font-size:15px}.advance-list-row small{font-size:13px}.advance-held strong{font-size:18px;font-weight:500}.advance-held p{font-size:16px;font-variant-numeric:tabular-nums}
+.advance-list-row button,.advance-held button{min-height:48px;white-space:nowrap}
+.dialog-heading{padding:26px 28px 0}.dialog-heading h2{font-size:28px;font-weight:500}.detail-tabs button{font-size:15px;min-height:52px}.detail-body{padding:28px}.dialog-footer{padding:24px 28px}.detail-total strong{font-size:34px;font-weight:500}.detail-total span{font-size:14px}
+#decisionDialog{width:min(500px,calc(100vw - 32px));border-radius:12px}.decision-content{padding:28px}.decision-content h2{font-size:24px;font-weight:500}.decision-content p{font-size:16px;line-height:1.9;white-space:pre-line;margin:0;color:#57534E}.decision-actions{display:flex;justify-content:flex-end;gap:16px;padding:20px 24px;border-top:1px solid #E2E8F0;background:#F8FAFC}.decision-actions button{min-height:48px;min-width:110px}.decision-content textarea{margin-top:20px}
+.quantity-control{display:inline-flex;align-items:center;border:1px solid #CBD5D0;border-radius:8px;background:#fff;height:48px}.quantity-control button{background:transparent;color:#1E3F32;border:0;padding:4px;min-width:44px;min-height:46px;font-size:22px}.quantity-control input{border:0;min-height:44px;width:36px!important;padding:4px 0;text-align:center;font-size:16px;appearance:textfield}.quantity-control input::-webkit-inner-spin-button,.quantity-control input::-webkit-outer-spin-button{appearance:none;margin:0}.quantity-control:focus-within{outline:2px solid #B48A3E;outline-offset:3px}
+@media(max-width:1050px){.dashboard{grid-template-columns:300px minmax(0,1fr);padding:24px;gap:24px}.settings-layout{gap:24px;grid-template-columns:180px minmax(0,1fr)}}
+@media(max-width:850px){.dashboard{display:flex;flex-direction:column;padding:24px 20px}.dashboard>.lane:nth-child(2){order:0}.dashboard>.lane:first-child{order:1}.settings-layout{grid-template-columns:1fr;padding:24px 20px}.settings-nav{position:static;display:flex;gap:8px;flex-wrap:wrap}.settings-nav .nav-caption,.settings-nav .nav-separator{display:none}.settings-nav button{width:auto;min-height:48px;margin:0}.setting-row{grid-template-columns:1fr;gap:12px}}
+@media(max-width:650px){body[data-role=front] #header,body[data-role=driver] #header{padding:16px 20px;gap:16px;flex-wrap:wrap}.header-tools{gap:10px}body[data-role=front] #alertCount{font-size:21px;padding:8px 12px}.workspace-nav{padding:0 20px;gap:16px;flex-wrap:wrap}.workspace-modes{gap:20px}.workspace-modes button{font-size:14px}.workspace-nav .workspace-link{font-size:13px!important}.section-title h2{font-size:21px}.operation-tabs{gap:16px}.operation-tabs button{font-size:14px}.panel,.card{padding:24px 20px}.alert{padding:24px}.room-summary{gap:20px;padding:20px}.room-summary strong{font-size:25px}.room-summary span{font-size:13px}.detail-body{padding:24px 20px}.dialog-heading{padding:24px 20px 0}.dialog-footer{padding:20px}.decision-content{padding:24px}.decision-actions{padding:18px 20px}.decision-actions button{flex:1;min-width:0}.booking-facts{grid-template-columns:1fr}.advance-list-row,.advance-held{align-items:flex-start;flex-direction:column;gap:16px}}
+@media(prefers-reduced-motion:reduce){button,a.btn{transition:none}button:active,a.btn:active{transform:none}}
+
+/* Guest screens: compact arrival information and a task-based home. */
+body[data-role=room],body[data-role=entrance]{--paper:#F7F6F2;--ink:#1C1917;--green:#1E3F32;--muted:#57534E;--line:#E7E5E4;background:var(--paper);font-size:16px}
+body[data-role=room] header,body[data-role=entrance] header{background:#F7F6F2;border-color:#E7E5E4;padding:16px 32px;min-height:76px}
+body[data-role=room] header h1{font-size:16px;font-weight:500}
+body[data-role=room] .statusline{font-size:12px;color:#57534E}
+body[data-role=room] .guest-shell{max-width:1180px;margin:auto;padding:28px 32px 48px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px 32px}
+body[data-role=room] .hero{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:28px;padding:0 0 24px;margin:0;border-bottom:1px solid #E7E5E4}
+.guest-eyebrow{font-size:13px;color:#57534E;letter-spacing:.08em;display:block;margin-bottom:8px}
+body[data-role=room] .hero h2{font:400 30px/1.5 "Hiragino Mincho ProN","Yu Mincho",serif;letter-spacing:.08em;margin:0 0 12px}
+body[data-role=room] .hero p{font-size:14px;color:#57534E;line-height:1.7;margin:4px 0}
+.stay-number{border-left:1px solid #E7E5E4;padding-left:24px;text-align:center;min-width:106px}
+.stay-number span{display:block;font-size:12px;letter-spacing:.14em;color:#57534E}
+.stay-number strong{font:400 44px/1.2 Georgia,serif;color:#1E3F32;font-variant-numeric:tabular-nums}
+.guest-contact{display:grid;gap:8px;justify-items:center}
+body[data-role=room] .guest-call{min-height:56px;padding:14px 22px;border-radius:8px;background:#1E3F32;color:#fff;font-size:16px;white-space:nowrap}
+.guest-contact>span{font-size:12px;color:#57534E}
+body[data-role=room] .wifi-strip{grid-column:1/-1;margin:0;padding:12px 18px;font-size:14px;background:#F0F1EA;border-radius:8px}
+body[data-role=room] .wifi-strip #wifiSummary{gap:8px 24px}
+body[data-role=room] #roomTabs{display:grid;gap:4px;padding:0;margin:0;align-self:start;position:sticky;top:100px;overflow:visible}
+body[data-role=room] #roomTabs button{min-height:48px;text-align:left;justify-content:flex-start;font-size:14px;line-height:1.7;font-weight:400;white-space:normal;border:0;border-left:3px solid transparent;border-radius:4px;background:transparent;color:#57534E;padding:12px}
+body[data-role=room] #roomTabs button.active{background:#E9EEE6;border-left-color:#1E3F32;color:#1E3F32;font-weight:500}
+.guest-mobile-navigation{display:none}
+body[data-role=room] #roomContent{min-width:0}
+body[data-role=room].guest-home-view #roomContent{grid-column:1/-1}
+body[data-role=room] #roomContent h2{font-size:24px;font-weight:500;line-height:1.6;letter-spacing:.03em;margin-bottom:16px}
+.guest-section-heading{margin-bottom:20px}
+body[data-role=room] .guest-section-heading h2{font-size:20px;margin:0}
+.guest-home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+body[data-role=room] .guest-home-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:12px;padding:24px;min-height:174px;border:1px solid rgba(28,25,23,.08);border-radius:12px;background:#fff;color:#1C1917;font-weight:400;box-shadow:0 4px 20px -2px rgba(28,25,23,.05),0 1px 3px rgba(28,25,23,.03);transition:background .15s,transform .15s,border-color .15s}
+body[data-role=room] .guest-home-card:hover{background:#FBFCF9;border-color:#B48A3E;filter:none}
+body[data-role=room] .guest-home-card:active{transform:scale(.985)}
+.guest-card-icon{color:#1E3F32;display:flex}.guest-card-icon .icon{width:22px;height:22px;stroke-width:1.75}
+.guest-home-card strong{font-size:18px;font-weight:500;line-height:1.7}
+.guest-card-description{font-size:14px;line-height:1.8;color:#57534E}
+.guest-today{margin-top:28px;padding:24px;border:1px solid #E7E5E4;border-radius:12px;background:#fff}
+.guest-today h3{font-size:18px;font-weight:500;margin-bottom:16px}.guest-today>div{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #E7E5E4;font-size:14px}
+.guest-device-note{grid-column:1/-1;font-size:12px;color:#57534E;margin:0;max-width:800px}
+body[data-role=room] .panel{background:#fff;border-radius:12px;border:1px solid rgba(28,25,23,.08);padding:24px;box-shadow:0 4px 20px -2px rgba(28,25,23,.05),0 1px 3px rgba(28,25,23,.03)}
+body[data-role=room] .panel h3{font-size:18px;font-weight:500;margin:24px 0 12px}
+body[data-role=room] input,body[data-role=room] select,body[data-role=room] textarea{min-height:48px;border-radius:8px;border-color:#BAC5BD;font-size:16px}
+body[data-role=room] input[type=checkbox]{min-height:18px}
+body[data-role=room] button{min-height:48px;border-radius:8px;font-size:15px}
+body[data-role=room] .catalog-heading{display:flex;justify-content:space-between;gap:20px;margin-bottom:20px;align-items:start}
+.catalog-heading p{font-size:14px;color:#57534E;margin:0}.catalog-heading .tag{font-size:13px;max-width:180px}
+.catalog-tools{display:flex;gap:24px;align-items:end;justify-content:space-between;margin:24px 0}
+.catalog-tools label{margin:0;min-width:170px}.catalog-tools select{margin-top:8px}.quota-note{font-size:14px;color:#57534E;margin:0;max-width:260px}
+body[data-role=room] .menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+body[data-role=room] .menu-item{padding:24px;border:1px solid #E7E5E4;border-radius:12px;margin:0;background:#fff;display:flex;flex-direction:column;min-height:220px}
+body[data-role=room] .menu-item .tag{align-self:start;font-size:13px;background:#F1F4EE;border:0;border-radius:4px}
+body[data-role=room] .menu-item h3{font-size:18px;font-weight:500;margin:14px 0 10px;min-height:0;line-height:1.7}
+body[data-role=room] .menu-item .price{font-size:24px;font-weight:500;font-family:inherit;line-height:1.5;margin:0 0 24px;color:#1E3F32;font-variant-numeric:tabular-nums}
+body[data-role=room] .menu-item .price small{font-size:13px;font-weight:400}.menu-item .perk{font-size:16px;color:#8B692A}
+body[data-role=room] .menu-item .toolbar{margin-top:auto;gap:12px;flex-wrap:wrap;justify-content:space-between}
+body[data-role=room] .menu-item .toolbar>button{background:#1E3F32;color:#fff;border:0;min-height:48px;font-size:14px;padding:10px 16px;white-space:nowrap}
+body[data-role=room] .quantity-control{height:48px;border-radius:8px}
+body[data-role=room] .quantity-control button{min-width:44px;min-height:46px;background:transparent;color:#1E3F32;font-size:22px}
+body[data-role=room] .quantity-control input{min-height:44px;width:36px!important;font-size:16px}
+body[data-role=room] .notice{background:#F4F3EA;border-left-color:#B48A3E;border-radius:6px;font-size:14px;line-height:1.9;padding:16px 18px}
+body[data-role=room] th{font-size:14px;background:#F4F5F0;font-weight:500}body[data-role=room] td{font-size:14px}
+body[data-role=room] td button{min-height:48px;font-size:14px;padding:10px}
+body[data-role=room] footer{border-top:1px solid #E7E5E4;color:#57534E;font-size:12px;margin:0 32px}
+.sr-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+body[data-role=entrance] .narrow{max-width:520px;background:#fff;border-radius:12px;padding:40px}
+body[data-role=entrance] .narrow h2{font-family:"Yu Mincho",serif;font-size:28px;font-weight:400;line-height:1.7}
+body[data-role=entrance] .big-button{min-height:58px;border-radius:8px;background:#1E3F32}
+body[data-role=driver] .guest-shell{max-width:720px}
+.driver-arrival{border-left:6px solid #DC2626!important;background:#FEF2F2}
+@media(max-width:1000px){body[data-role=room] .guest-shell{grid-template-columns:180px minmax(0,1fr);gap:24px;padding:24px}body[data-role=room] .hero{grid-template-columns:minmax(0,1fr) auto}.guest-contact{grid-column:1/-1;justify-items:start;display:flex;align-items:center;flex-wrap:wrap}.guest-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-role=room] .menu-grid{grid-template-columns:1fr}}
+@media(max-width:700px){body[data-role=room] .guest-shell{display:block;padding:24px 20px 40px}body[data-role=room] header{padding:14px 20px;min-height:70px}body[data-role=room] .mark{display:none}body[data-role=room] header h1{font-size:14px}body[data-role=room] .statusline{font-size:11px}body[data-role=room] .hero{grid-template-columns:minmax(0,1fr) auto;gap:16px;padding-bottom:20px;margin-bottom:20px}body[data-role=room] .hero h2{font-size:24px;letter-spacing:.04em;margin-bottom:12px}.guest-eyebrow{font-size:12px}.stay-number{padding-left:14px;min-width:72px}.stay-number strong{font-size:36px}body[data-role=room] .hero p{font-size:13px}.guest-contact{display:grid;grid-column:1/-1;justify-items:stretch;gap:6px}.guest-contact>span{text-align:center}body[data-role=room] .guest-call{width:100%;min-height:54px}.guest-contact>span{font-size:12px}body[data-role=room] .wifi-strip{margin-bottom:24px;gap:6px;padding:12px 16px;font-size:13px}body[data-role=room] .wifi-strip>span{width:100%}body[data-role=room] #wifiSummary{display:grid;gap:3px;font-size:14px}body[data-role=room] #roomTabs{display:none}.guest-mobile-navigation{display:flex;gap:12px;align-items:center;margin-bottom:24px}.guest-mobile-navigation button{white-space:nowrap;padding:10px 12px;min-height:48px}.guest-mobile-navigation select{min-width:0;flex:1;font-size:14px}.guest-home-grid{gap:12px}.guest-home-card strong{font-size:16px}.guest-card-description{font-size:13px}body[data-role=room] .guest-home-card{padding:18px 16px;min-height:164px;gap:10px}.guest-section-heading{margin-bottom:16px}body[data-role=room] .guest-section-heading h2{font-size:18px}body[data-role=room] #roomContent h2{font-size:22px}.catalog-heading{flex-wrap:wrap}.catalog-heading p{font-size:14px}.catalog-tools{align-items:start;flex-wrap:wrap;gap:16px}.quota-note{max-width:none}.catalog-tools label{width:100%}.catalog-tools select{width:100%}body[data-role=room] .panel{padding:24px 18px}.guest-device-note{margin-top:24px}body[data-role=room] footer{margin:0 20px}.guest-today{padding:20px}.guest-today>div{font-size:14px}}
+
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:dialog-enter .14s ease-out}
+@keyframes dialog-enter{from{opacity:0;transform:translateY(6px)}
+to{opacity:1;transform:translateY(0)}
+}
+}
+
+
+
+.wifi-strip{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:1px solid rgba(28,25,23,.08);background:#f0f1e9;padding:12px 18px;margin-bottom:16px;border-radius:8px;font-size:13px;color:#57534E}
+.wifi-strip>span{font-weight:500;white-space:nowrap}
+#wifiSummary{display:flex;gap:8px 24px;flex-wrap:wrap;min-width:0}
+#wifiSummary span{overflow-wrap:anywhere}
+#wifiSummary strong{color:#1C1917;font-weight:500;margin-left:8px}
+#stayNights{font-size:22px;font-variant-numeric:tabular-nums}
+#stayForm+.panel{margin-top:24px}
+#staySummary{font-variant-numeric:tabular-nums}
+#roomContent:has(#facilityFilter) table{min-width:100%;font-variant-numeric:tabular-nums}
+#roomContent:has(#facilityFilter) th,#roomContent:has(#facilityFilter) td{border:0;border-bottom:1px solid #E7E5E4;padding:16px 10px}
+#roomContent:has(#facilityFilter) [data-action=reserve]{min-height:48px;color:#1E3F32}
+#roomContent:has(#facilityFilter) [data-action=cancel-reservation]{min-height:48px;background:#1E3F32;border:1px solid #B48A3E;color:#fff}
+
+.advance-list{display:grid;margin-top:24px}
+.advance-list-row,.advance-held{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:24px 0;border-bottom:1px solid var(--line)}
+.advance-list-row:last-child,.advance-held:last-child{border-bottom:0}
+.advance-list-row h3{margin:8px 0}
+.advance-list-row p,.advance-held p{margin:6px 0}
+.advance-list-row small{color:var(--muted);font-variant-numeric:tabular-nums}
+.advance-change{padding:20px 0;border-bottom:1px solid var(--line)}
+.advance-change .form-grid{margin-top:16px}
+.advance-note{white-space:pre-wrap;overflow-wrap:anywhere}
+#advanceBookingForm .toolbar,#advanceFacilityForm .toolbar{margin-top:24px}
+#advanceCheckinForm button{margin-top:16px;min-height:48px}
+#advanceBookingForm button,#advanceFacilityForm button{min-height:48px}
+
+.sample-banner{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:0 24px;background:#0F172A;color:#F8FAFC;font-size:14px}
+.sample-banner strong{font-weight:500;border:1px solid #64748B;border-radius:4px;padding:2px 10px}
+.sample-banner a{color:#F8FAFC;margin-left:auto;min-height:48px;display:inline-flex;align-items:center;text-underline-offset:4px}
+@media(max-width:540px){.sample-banner{padding:10px 20px;gap:8px 12px}.sample-banner span{font-size:12px}}
+
+/* Keep secondary screens focused on their task. */
+body[data-role=room]:not(.guest-home-view) .hero{padding-bottom:18px;gap:24px}
+body[data-role=room]:not(.guest-home-view) .hero h2,body[data-role=room]:not(.guest-home-view) .guest-eyebrow,body[data-role=room]:not(.guest-home-view) .guest-contact>span,body[data-role=room]:not(.guest-home-view) .wifi-strip{display:none}
+body[data-role=room]:not(.guest-home-view) .hero p{margin:0;font-size:14px}
+.guest-word{display:inline-block}
+#admin>.section-title>div{flex:1;min-width:0}
+#admin>.section-title>div p{max-width:760px;font-size:15px;margin:8px 0 0}
+#admin>.section-title>.primary{white-space:nowrap;min-height:48px}
+.facility-controls{margin-bottom:16px}.facility-controls label{margin:0}.facility-controls input,.facility-controls select{margin-top:8px;min-width:0}.facility-panel>h2{margin-bottom:20px!important}
+.facility-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px}
+.facility-rules section{padding:18px;border:1px solid #E2E8E0;border-radius:8px;background:#F7F9F4}
+.facility-rules strong{font-size:16px;font-weight:500}.facility-rules p{font-size:14px;margin:6px 0;line-height:1.7}.facility-rules span{display:block;font-size:14px;color:#1E3F32;margin-top:8px;font-weight:500;font-variant-numeric:tabular-nums}
+.facility-help{font-size:14px;color:#57534E;margin:0 0 20px}
+@media(max-width:700px){body[data-role=room]:not(.guest-home-view) .hero{grid-template-columns:auto minmax(0,1fr);gap:16px;padding-bottom:16px;margin-bottom:20px}body[data-role=room]:not(.guest-home-view) .welcome-main{display:none}body[data-role=room]:not(.guest-home-view) .stay-number{grid-column:1;border:0;padding:0;min-width:64px;text-align:left}body[data-role=room]:not(.guest-home-view) .stay-number strong{font-size:30px}body[data-role=room]:not(.guest-home-view) .stay-number span{font-size:11px}body[data-role=room]:not(.guest-home-view) .guest-contact{grid-column:2;display:block}body[data-role=room]:not(.guest-home-view) .guest-call{font-size:14px;min-height:48px;padding:10px 12px}.facility-rules{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}.facility-rules section{padding:16px}}
+@media(min-width:370px) and (max-width:700px){.facility-controls{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}.facility-controls label{font-size:14px}.facility-controls select,.facility-controls input{font-size:14px;padding:10px 8px}}
+@media(max-width:540px){.sample-banner{padding:0 20px;gap:12px}.sample-banner span{display:none}.sample-banner a{min-height:48px;font-size:13px}}
+
+/* Driver shortcuts keep the two phases and the intercom within reach. */
+body[data-role=driver] .driver-shell{max-width:900px;padding:20px 24px 40px}
+.driver-shortcuts{display:grid;grid-template-columns:1fr 1fr .8fr;gap:12px;position:sticky;top:76px;z-index:8;padding:12px 0 16px;background:#F1F5F9;margin-bottom:8px}
+.driver-shortcuts a,.driver-shortcuts button{min-height:48px;padding:10px 12px;white-space:nowrap;font-size:15px}
+.driver-board,.driver-arrival{scroll-margin-top:160px}
+.driver-board{border-left:6px solid #2563EB}
+body[data-role=driver] .driver-shell h2{font-size:22px;font-weight:500;margin:12px 0}
+body[data-role=driver] .driver-shell p{font-size:15px}
+body[data-role=driver] .driver-shell .big-button{min-height:56px;font-size:16px}
+@media(max-width:650px){body[data-role=driver] #header{padding:12px 16px;min-height:76px;flex-wrap:nowrap;gap:12px}body[data-role=driver] #header .mark{display:none}body[data-role=driver] #header .brand{min-width:0;gap:0}body[data-role=driver] #header h1{font-size:14px;letter-spacing:0}body[data-role=driver] #header .statusline{font-size:10px}body[data-role=driver] #header .header-tools{gap:4px;flex-wrap:nowrap}body[data-role=driver] #header .header-tools>button{min-height:48px;font-size:13px;padding:8px 12px}body[data-role=driver] .driver-shell{padding:0 16px 32px}.driver-shortcuts{gap:8px}.driver-shortcuts a,.driver-shortcuts button{font-size:14px;padding:10px 8px}body[data-role=driver] .driver-shell h2{font-size:20px}body[data-role=driver] .driver-shell p{font-size:14px}}
+</style>
+</head>
+<body>
+<header id="header"><div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 21V3h16v18M8 7h2m4 0h2M8 11h2m4 0h2M9 21v-6h6v6M2 21h20"/></svg></div><div><h1 id="heading">旅館業務システム</h1><div id="connection" class="statusline">接続を準備しています</div></div></div><div id="headerTools" class="toolbar"></div></header>
+<main id="app"></main><div id="callBox" hidden class="call-box"></div><div id="toast" hidden role="status"></div><dialog id="modal"></dialog><dialog id="decisionDialog" aria-labelledby="decisionTitle" aria-describedby="decisionMessage"></dialog>
+<footer>旅館業務システム</footer>
+<script src="/ryokan-system-demo/assets/demo-engine.js"></script><script src="/ryokan-system-demo/assets/demo-runtime.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen = n => `¥${Number(n || 0).toLocaleString('ja-JP')}`;
+const time = t => new Date(t).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+const dateTime = t => new Date(t).toLocaleString('ja-JP');
+const params = new URLSearchParams(location.search);
+let role = params.get('role') || 'front', roomId = params.get('room') || '101';
+if (!['front','driver','room','entrance'].includes(role)) role = 'front';
+document.body.dataset.role=role;
+
+let session = PagesDemo.session.getItem(`staff:${role}`), roomToken = PagesDemo.preferences.getItem(`room:${roomId}`);
+let frontView = params.get('view')==='settings'?'settings':'operations';
+let opsFocus=params.get('layout')==='desk'||(!params.has('layout')&&params.has('tab')&&params.get('tab')!=='rooms');
+let bookingId=null, bookingEdit=false, bookingDirty=false, bookingFacilityEdit=null, bookingStatusFilter='reserved';
+let settingsDirty = false, stayDirty = false, facilityDate = '', selectedFacility = '', mealDate = '', housekeepingDate = '';
+const localeNames={ja:'日本語',en:'英語','zh-Hans':'中国語（簡体字）','zh-Hant':'中国語（繁体字）',ko:'韓国語'};
+const settingSections=['settings','guide','menuItems','sharedFacilities','pickupLocations','shuttleSchedules','printing'];
+const operationSections=['rooms','bookings','facilities','meals','archive','calls'];
+let S, socket, tab = frontView==='settings'?(settingSections.includes(params.get('section'))?params.get('section'):'settings'):(operationSections.includes(params.get('tab'))?params.get('tab'):'rooms'), roomTab = 'home', filter = '', paused = PagesDemo.preferences.getItem(`paused:${role}`)==='on', audioCtx, gain, audioSource, localStream, peer, currentCall, candidates = [], toastTimer, signing = false, hasSignature = false, battery = null, pushEndpoint = '', wakeLock;
+let sound = PagesDemo.preferences.getItem('sound') !== 'off';
+let renderedMode, blocked = false;
+function toast(message) { $('#toast').textContent = message; $('#toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(()=>$('#toast').hidden=true,6000); }
+function headers() { return { 'Content-Type':'application/json', ...(role === 'room' ? {'X-Room':roomId,'X-Room-Token':roomToken || ''} : {'X-Session':session || ''}) }; }
+async function api(url,body){try{return await PagesDemo.api(url,body,{role,roomId,session,token:roomToken});}catch(error){if(error.status===401&&S)revoke();throw error;}}
+async function action(type, payload={}) { return api('/api/action',{type,...payload}); }
+function bind(id, event, fn) { const el = document.getElementById(id); if (el) el.addEventListener(event,fn); }
+// Event delegation keeps customer-entered data out of executable attributes.
+function dataButton(text, actionName, data={}, cls='') { return `<button type="button" class="${cls}" data-action="${actionName}" ${Object.entries(data).map(([k,v])=>`data-${k}="${esc(v)}"`).join(' ')}>${text}</button>`; }
+function total(r) { return r.orders.reduce((s,o)=>s+o.subtotal,0); }
+function title(text) { $('#heading').textContent = text; }
+function revoke() {
+  blocked = true; stayDirty=false; bookingDirty=false; S = null; socket?.disconnect(); cleanupCall();
+  if(role==='room') { PagesDemo.preferences.removeItem(`room:${roomId}`); roomToken = null; }
+  else { PagesDemo.session.removeItem(`staff:${role}`); session=null; }
+  $('#headerTools').innerHTML=''; $('#header').classList.remove('warning'); $('#decisionDialog').close('cancel'); $('#modal').close();
+  $('#app').innerHTML='<section class="narrow panel center"><h2>ご利用を終了しました</h2><p>チェックアウト、または認証の有効期限切れです。フロントへお問い合わせください。</p><button data-action="reload">認証画面へ戻る</button></section>';
+}
+function loginScreen(config) {
+  title(role==='room'?`${roomId}号室 · ようこそ`:role==='driver'?'送迎・駐車場スタッフ':'旅館業務システム');
+  $('#connection').textContent='認証待ち';
+  const isRoom = role==='room';
+  $('#app').innerHTML=`<section class="panel narrow"><span class="tag">${isRoom?(config.roomMode==='tablet'?'客室タブレット':'客室QRサービス'):'スタッフ専用'}</span><h2 style="margin-top:18px">${isRoom?'客室サービスをはじめる':'スタッフ認証'}</h2><p class="muted">${isRoom?'フロントからお渡しした、この滞在専用の利用コードを入力してください。':'4桁のスタッフPINを入力してください。'}</p><form id="loginForm"><label>${isRoom?'利用コード':'PIN'}<input name="secret" autocomplete="off" type="${isRoom?'text':'password'}" ${isRoom?'maxlength="10"':'inputmode="numeric" pattern="[0-9]{4}" maxlength="4"'} required></label><button class="big-button">${isRoom?'利用を開始':'ログイン'}</button></form>${isRoom?'<p class="muted">注文・予約・チャット・フロントへの通話をご利用いただけます。</p>':''}</section>`;
+  bind('loginForm','submit',async e=>{ e.preventDefault(); const secret=new FormData(e.target).get('secret').trim(); try { if(isRoom){ const x=await api('/api/room-auth',{roomId,code:secret.toUpperCase()}); roomToken=x.token; PagesDemo.preferences.setItem(`room:${roomId}`,roomToken); } else { const x=await api('/api/login',{role,pin:secret}); session=x.session; PagesDemo.session.setItem(`staff:${role}`,session); } await enter(); }catch(e){toast(e.message);} });
+}
+async function enter() {
+  blocked=false; S=await api('/api/state'); renderedMode=S.roomMode; render(true);
+  socket?.disconnect(); socket=PagesDemo.connect({auth:role==='room'?{roomId,token:roomToken}:{session,paused}});
+  socket.on('state',data=>{ S=data; render(false); });
+  socket.on('connect',()=>{ $('#connection').textContent='ブラウザ内の操作デモ'; heartbeat(); if(paused) socket.emit('availability',{paused,endpoint:pushEndpoint}); });
+  socket.on('disconnect',()=>$('#connection').textContent='接続が切れています · 再接続を待っています');
+  socket.on('connect_error',e=>{ $('#connection').textContent='接続できません'; if(/認証|ログイン/.test(e.message))revoke(); });
+  socket.on('revoked',revoke);
+  socket.on('notice',n=>{toast(`${n.title}：${n.body}`);if(sound){chime();speak(`${n.title}。${n.body}`);}});
+  socket.on('incoming-call',c=>{ if(currentCall) { socket.emit('call-reject',{id:c.id}); return; } currentCall={...c,incoming:true}; callUI(); if(sound){chime();speak('内線の着信です');} });
+  socket.on('call-accepted',async c=>{if(currentCall?.id!==c.id)return;try {currentCall.connected=true;await makePeer();await peer.setLocalDescription(await peer.createOffer());await emit('signal',{id:c.id,signal:{type:'offer',sdp:peer.localDescription.sdp}});callUI();}catch(e){toast(e.message);hangup();}});
+  socket.on('signal',async b=>{if(currentCall?.id!==b.id)return;try{const s=b.signal;if(s.type==='candidate'){if(peer?.remoteDescription)await peer.addIceCandidate(s.candidate);else candidates.push(s.candidate);}else{if(!peer)await makePeer();await peer.setRemoteDescription({type:s.type,sdp:s.sdp});for(const c of candidates)await peer.addIceCandidate(c);candidates=[];if(s.type==='offer'){await peer.setLocalDescription(await peer.createAnswer());await emit('signal',{id:b.id,signal:{type:'answer',sdp:peer.localDescription.sdp}});}}}catch(e){toast(`通話接続エラー: ${e.message}`);hangup();}});
+  socket.on('call-ended',b=>{if(currentCall?.id===b.id){cleanupCall();toast(b.reason==='answered-elsewhere'?'別のスタッフが応答しました':'通話・呼び出しを終了しました');}});
+  if(navigator.getBattery)navigator.getBattery().then(b=>{battery=b;heartbeat();}).catch(()=>{});
+  
+}
+function heartbeat(){if(socket?.connected)socket.emit('heartbeat',{battery:battery?battery.level*100:null});}
+setInterval(heartbeat,30000);
+function icon(name){
+  const paths={settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z',arrow:'M19 12H5m6-6-6 6 6 6',check:'m5 12 4 4L19 6',room:'M4 21V3h16v18M8 7h2m4 0h2M8 11h2m4 0h2M9 21v-6h6v6M2 21h20',phone:'M8 3 4 5c-1 6 9 16 15 15l2-4-5-3-2 2-5-5 2-2z',menu:'M4 5h16M4 12h16M4 19h16',bath:'M4 12h16l-2 7H6l-2-7m3-3c3-3-2-3 1-6m4 6c3-3-2-3 1-6m4 6c3-3-2-3 1-6',car:'m3 10 3-6h12l3 6v8h-3v-3H6v3H3v-8m0 0h18M6 12h2m8 0h2',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 4v6l4 2',guide:'M4 4h6l2 2 2-2h6v16h-6l-2 2-2-2H4zM12 6v16',qr:'M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h3v3h3v3h-6z',device:'M4 3h16v14H4zM9 21h6m-3-4v4'};
+  return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.settings}"/></svg>`;
+}
+function headerTools() {
+  $('#headerTools').className='header-tools';
+  $('#headerTools').innerHTML=`${role==='front'?'<button id="alertCount" data-action="ops-layout" data-layout="monitor" aria-label="対応待ちの業務を見る"></button>':''}${role!=='room'?dataButton(paused?'休憩中':'受付中','pause',{},paused?'danger small':'secondary small'):''}<details id="deviceMenu"><summary>${icon('device')}この端末</summary><div class="device-options"><h3>この端末の設定</h3><p class="muted">音声・通知は端末ごとに設定します。</p>${dataButton('音声を有効化','enable-audio',{},'secondary')}${dataButton(`通知音 ${sound?'ON':'OFF'}`,'sound',{},'secondary')}${dataButton('通知を許可','push',{},'secondary')}${role!=='room'?dataButton('ログアウト','logout',{},'secondary'):''}</div></details>`;
+}
+function navigateFront(view, section, push=true, layout=null){
+  const nextView=view==='settings'?'settings':'operations';
+  const nextTab=nextView==='settings'?(settingSections.includes(section)?section:'settings'):(operationSections.includes(section)?section:'rooms');
+  const nextFocus=layout===null?(nextView==='operations'&&nextTab!=='rooms'?true:opsFocus):layout;
+  if(nextView===frontView && nextTab===tab&&nextFocus===opsFocus)return true;
+  if((settingsDirty||bookingDirty) && !confirm('保存していない変更があります。変更を破棄して移動しますか？'))return false;
+  settingsDirty=false;bookingDirty=false;if(nextTab!=='bookings'){bookingId=null;bookingEdit=false;bookingFacilityEdit=null;}frontView=nextView;tab=nextTab;opsFocus=nextFocus;
+  if(push){const url=new URL(location.href);url.searchParams.set('view',frontView);url.searchParams.set('layout',opsFocus?'desk':'monitor');url.searchParams.delete('section');url.searchParams.delete('tab');url.searchParams.set(frontView==='settings'?'section':'tab',tab);history.pushState(null,'',url);}
+  frontShell();render(false);window.scrollTo(0,0);return true;
+}
+function markSettingsDirty(){if(frontView!=='settings')return;settingsDirty=true;document.querySelectorAll('.save-state').forEach(el=>el.textContent='未保存の変更があります');}
+function markSettingsSaved(){settingsDirty=false;document.querySelectorAll('.save-state').forEach(el=>el.textContent='保存しました');}
+window.addEventListener('beforeunload',e=>{if(settingsDirty||bookingDirty){e.preventDefault();e.returnValue='';}});
+window.addEventListener('popstate',()=>{if(role!=='front'||!S)return;const previous=new URL(location.href);previous.searchParams.set('view',frontView);previous.searchParams.delete('section');previous.searchParams.delete('tab');previous.searchParams.set(frontView==='settings'?'section':'tab',tab);const next=new URL(location.href);if(!navigateFront(next.searchParams.get('view'),next.searchParams.get('section')||next.searchParams.get('tab'),false,next.searchParams.has('layout')?next.searchParams.get('layout')==='desk':null))history.pushState(null,'',previous);});
+
+function emergencyCount() { return S.arrivalAlerts.filter(x=>!x.done).length+S.activePickups.filter(x=>!x.done).length+S.requests.filter(x=>!x.done).length+S.rooms.reduce((n,r)=>n+r.orders.filter(o=>!o.served).length+(r.checkoutNotice&&!r.checkoutNotice.done?1:0),0)+S.missedCalls.filter(c=>!c.done && c.target==='front').length+(S.ongoingCalls||[]).filter(c=>c.target==='front'&&c.status==='ringing').length; }
+function render(force=false) {
+  if(!S || blocked)return;
+  if(force) { headerTools(); if(role==='front')frontShell(); else if(role==='driver')driverShell(); else roomShell(); }
+  if(role==='front') {renderLane(); if(frontView==='operations')renderRooms(); if(force || !$('#modal').open)renderAdmin(false); if($('#modal').open)refreshRoomDetail();}
+  else if(role==='driver')renderDriver();
+  else { const modeChanged=renderedMode!==S.roomMode; renderedMode=S.roomMode; $('#roomModeNote').textContent=S.roomMode==='qr'?'スマートフォンからご利用いただけます。フロントへの通話中は、この画面を開いたままにしてください。':'フロントからの内線を受けるため、この画面を開いたままご利用ください。'; renderRoom(force||modeChanged); }
+}
+
+function frontShell(){
+  title('旅館業務システム');
+  const settings=frontView==='settings';document.body.classList.toggle('ops-focused',!settings&&opsFocus);
+  const navigation=`<nav class="workspace-nav" aria-label="業務と管理の切り替え">${settings?`<span class="workspace-label">${icon('settings')}管理設定</span>`:`<div class="workspace-modes" aria-label="業務の表示方法">${dataButton(`${icon('device')}業務モニター`,'ops-layout',{layout:'monitor'},opsFocus?'':'selected')}${dataButton(`${icon('room')}受付操作`,'ops-layout',{layout:'desk'},opsFocus?'selected':'')}</div>`}${dataButton(settings?`${icon('arrow')}業務画面に戻る`:`${icon('settings')}管理設定`,'front-view',{view:settings?'operations':'settings'},'workspace-link')}</nav>`;
+  if(settings){
+    const sections=[['settings','宿の基本設定','settings'],['guide','館内案内・Wi-Fi','guide'],['menuItems','注文メニュー','menu'],['sharedFacilities','施設・予約枠','bath'],['pickupLocations','送迎場所','car'],['shuttleSchedules','送迎時刻表','clock'],['printing','QRコードの印刷','qr']];
+    $('#app').innerHTML=`${navigation}<div class="settings-layout"><aside class="settings-nav" aria-label="管理設定の項目"><p class="nav-caption">宿の設定</p>${sections.map(([id,label,i],index)=>`${index===2||index===6?'<div class="nav-separator"></div>':''}${dataButton(`${icon(i)}${label}`,'settings-section',{tab:id},id===tab?'active':'')}`).join('')}</aside><section class="settings-main" id="admin"></section></div>`;
+  }else{
+    $('#app').innerHTML=`${navigation}<div class="dashboard"><section class="lane" aria-label="対応待ちの業務"><div class="section-title"><h2>対応待ち<span id="queueCount" class="count-pill">0</span></h2><small>対応が終わるまで表示</small></div><div id="alerts"></div></section><section class="lane" aria-label="客室と日常業務"><div class="section-title"><h2>客室・日常業務</h2>${dataButton(`${icon('phone')}送迎スタッフに発信`,'call',{target:'driver'},'secondary small')}</div><nav class="operation-tabs" id="adminTabs" aria-label="日常業務">${[['rooms','客室・精算'],['bookings','事前予約'],['facilities','施設予約'],['meals','食事予定'],['archive','宿泊者名簿'],['calls','通話履歴']].map(([id,label])=>dataButton(label,'admin-tab',{tab:id},id===tab?'active':'')).join('')}</nav><div id="rooms"></div><div id="admin"></div></section></div>`;
+  }
+}
+
+function renderLane(){
+  const count=emergencyCount(); $('#header').classList.toggle('warning',count>0); $('#alertCount').textContent=count?`未対応 ${count} 件`:'対応待ち 0 件'; if($('#queueCount'))$('#queueCount').textContent=count; if(!$('#alerts'))return;
+  let html='';
+  const resolve=(kind,id,label='対応済')=>dataButton(label,'resolve',{kind,id});
+  for(const a of S.arrivalAlerts.filter(x=>!x.done)) html+=`<article class="card alert red"><span class="tag">即時お出迎え · ${time(a.createdAt)}</span><h3>お客様が到着しました</h3><p>${esc({shuttle:'送迎車が玄関に到着',car:'自家用車・タクシーでご到着',entrance:'玄関QRからの呼び出し'}[a.source])}<br>${esc(a.party)}</p>${resolve('arrival',a.id,'お出迎え済')}</article>`;
+  for(const c of (S.ongoingCalls||[]).filter(c=>c.target==='front'&&c.status==='ringing'))html+=`<article class="card alert red"><h3>内線着信</h3><p>${esc(c.from)}</p><p>着信操作パネルから応答してください。</p></article>`;
+  for(const c of S.missedCalls.filter(c=>!c.done&&c.target==='front')) html+=`<article class="card alert red"><h3>不在着信 · ${esc(c.from)}</h3><p>${dateTime(c.endedAt)}</p><div class="toolbar">${dataButton('折り返す','call',{target:c.from})}${resolve('missed',c.id)}</div></article>`;
+  for(const p of S.activePickups.filter(x=>!x.done))html+=`<article class="card alert blue"><span class="tag">乗車済 · お出迎え・お茶の準備</span><h3>${esc(p.locationName)}</h3><p>${esc(p.party)}</p><div class="time">到着予定 ${time(p.eta)}</div><div data-eta="${esc(p.eta)}"></div>${resolve('pickup',p.id,'準備対応済')}</article>`;
+  for(const r of S.rooms){for(const o of r.orders.filter(o=>!o.served))html+=`<article class="card alert"><span class="tag">未配膳・未提供 · ${r.roomId}号室</span><h3>${esc(o.name)} × ${o.quantity}</h3><p>${yen(o.subtotal)} · ${time(o.createdAt)}</p>${dataButton('配膳・提供済','serve',{room:r.roomId,id:o.id})}</article>`;if(r.checkoutNotice&&!r.checkoutNotice.done)html+=`<article class="card alert"><h3>${r.roomId}号室 · チェックアウト予定</h3>${resolve('checkout',r.roomId)}</article>`;}
+  for(const r of S.requests.filter(x=>!x.done))html+=`<article class="card alert"><span class="tag">${esc(r.roomId)}号室 · ご用命</span><h3>${esc(r.message)}</h3><div class="toolbar">${dataButton('チャットを開く','room-detail',{room:r.roomId})}${resolve('request',r.id)}</div></article>`;
+  $('#alerts').innerHTML=html||`<div class="empty"><span class="empty-icon">${icon('check')}</span><h3>対応待ちはありません</h3><p>ご到着・ご注文・内線着信をここに表示します。</p></div>`; updateCountdown();
+}
+function updateCountdown(){document.querySelectorAll('[data-eta]').forEach(el=>{const min=Math.ceil((new Date(el.dataset.eta)-Date.now())/60000);el.textContent=min>0?`あと約 ${min} 分で到着予定`:`到着予定時刻を ${Math.abs(min)} 分経過 · 状況をご確認ください`;});}
+setInterval(updateCountdown,1000);
+setInterval(()=>{if(sound && S && ((role==='front'&&emergencyCount()>0)||currentCall&&!currentCall.connected))chime();},15000);
+function renderRooms(){
+  const host=$('#rooms');if(!host)return;host.hidden=tab!=='rooms';if(host.hidden)return;
+  const active=S.rooms.filter(r=>r.active).length;
+  host.innerHTML=`<div class="room-summary"><div><strong>${active}</strong><span>滞在中</span></div><div><strong>${S.rooms.length-active}</strong><span>空室</span></div><div><strong>${S.rooms.length}</strong><span>全客室</span></div></div><div class="room-table"><table><thead><tr><th>客室</th><th>滞在状況</th><th>端末接続</th><th>ご利用額</th><th>操作</th></tr></thead><tbody>${S.rooms.map(r=>{const devices=S.presence.filter(p=>p.roomId===r.roomId);const battery=devices.filter(p=>p.battery!==null).map(p=>`${p.battery}%`).join(' / ');return `<tr><td><span class="room-number">${esc(r.roomId)}<small>号室</small></span></td><td><span class="stay-status ${r.active?'active':''}">${r.active?'滞在中':'空室'}</span>${r.active?`<div class="room-guest">${esc(r.stay?.guestName||'ご滞在中')}</div><div class="room-period">${r.stay&&!r.stay.needsReview?`${guestDate(r.stay.arrivalDate)}〜${guestDate(r.stay.departureDate)}<br>${nightsOf(r.stay)}泊${nightsOf(r.stay)+1}日 · 出発 ${esc(r.stay.checkoutTime)}`:'滞在日程を確認してください'}</div>${dataButton('滞在日程を変更','edit-stay',{room:r.roomId},'small secondary')}`:''}</td><td><span class="${devices.length?'online':'offline'}">${devices.length?`${devices.length}台接続`:'未接続'}</span>${battery?`<br><small>電池 ${battery}</small>`:''}</td><td class="amount">${r.active?yen(total(r)):'—'}</td><td><div class="toolbar">${r.active?dataButton('詳細・精算','room-detail',{room:r.roomId},'small')+dataButton(`${icon('phone')}内線`,'call',{target:`room:${r.roomId}`},'small secondary'):dataButton('チェックイン','checkin',{room:r.roomId},'small secondary')}</div></td></tr>`;}).join('')}</tbody></table></div>${undatedReservations()}<p class="room-footnote">${S.roomMode==='qr'?'客室はQR方式で運用中。お客様の画面が閉じている場合、内線着信は届かないことがあります。':'客室はタブレット方式で運用中。常時表示と音声設定をご確認ください。'}</p>`;
+}
+
+function renderAdmin(force){
+  const host=$('#admin');if(!host)return;
+  if(frontView==='settings'){if(!force&&host.dataset.tab===tab)return;host.dataset.tab=tab;renderSettings();return;}
+  if(!force && host.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))return;
+  host.dataset.tab=tab;
+  document.querySelectorAll('#adminTabs button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');});
+  if(tab==='bookings'){renderBookings(force);return;}
+  if(tab==='rooms')host.innerHTML='';
+  if(tab==='facilities')host.innerHTML=`<section class="panel"><h3>施設の空き状況</h3>${facilityTable(false)}<details><summary>施設の営業状態を変更</summary><form id="facilityStatusForm"><div class="form-grid">${statusFields()}</div><button>営業状態を保存</button></form></details></section>`;
+  if(tab==='meals')host.innerHTML=`<section class="panel"><h3>食事予定</h3>${dateControl('frontMealDate','確認する日付',mealDate||S.today,false)}<div class="table-wrap"><table><thead><tr><th>客室</th><th>場所</th><th>夕食</th><th>朝食</th><th>アレルギー・備考</th></tr></thead><tbody>${frontMealRows()}</tbody></table></div><h3>清掃・タオルの希望</h3>${S.rooms.filter(r=>r.active&&r.housekeeping[mealDate||S.today]).map(r=>{const h=r.housekeeping[mealDate||S.today];return `<p>${esc(r.roomId)}号室 · ${h.cleaning==='none'?'清掃不要':'通常清掃'} · タオル ${h.towels}枚 · ${esc(h.note)}</p>`;}).join('')||'<p>希望はありません。</p>'}</section>`;
+  if(tab==='archive')host.innerHTML=`<section class="panel"><h3>宿泊者名簿・過去の精算</h3><p class="muted">チェックアウト後の名簿と精算履歴です。滞在中の名簿は客室の詳細から確認できます。</p>${[...S.guestRegistryArchive].reverse().map(a=>`<details><summary>${esc(a.roomId)}号室 · ${esc(a.currentGuest?.name||'名簿未入力')} · ${dateTime(a.checkedOutAt)}</summary>${registryView(a.currentGuest)}<p>ご利用合計 ${yen(a.total)}</p>${orderTable(a.orders,false)}</details>`).join('')||'<p>過去の名簿はまだありません。</p>'}</section>`;
+  if(tab==='calls')host.innerHTML=`<section class="panel"><h3>通話履歴</h3><div class="table-wrap"><table><thead><tr><th>日時</th><th>発信元 → 発信先</th><th>結果</th></tr></thead><tbody>${[...S.callLogs].reverse().slice(0,100).map(c=>`<tr><td>${dateTime(c.startedAt)}</td><td>${esc(callLabel(c.from))} → ${esc(callLabel(c.target))}</td><td>${c.answeredAt?'応答済':'未応答'}</td></tr>`).join('')||'<tr><td colspan="3">通話履歴はありません。</td></tr>'}</tbody></table></div></section>`;
+}
+function callLabel(value){return value?.startsWith('room:')?`${value.slice(5)}号室`:({front:'フロント',driver:'送迎スタッフ'}[value]||value);}
+function statusFields(){return [['bath','大浴場'],['privateBath','貸切風呂'],['dining','食事処']].map(([k,n])=>`<label>${n}<select name="status_${k}">${['available','unavailable','open','closed'].map(v=>`<option value="${v}" ${S.facilityStatus[k]===v?'selected':''}>${{available:'利用可能',unavailable:'利用不可',open:'営業中',closed:'終了'}[v]}</option>`).join('')}</select></label>`).join('');}
+function settingsHeading(title,description){return `<div class="page-heading"><h2 id="pageTitle">${title}</h2><p>${description}</p></div>`;}
+function saveActions(label='変更を保存'){return `<div class="form-actions"><small class="save-state">変更後は保存してください</small><button type="submit">${label}</button></div>`;}
+function renderSettings(){
+  const host=$('#admin');
+  document.querySelectorAll('.settings-nav button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');});
+  if(tab==='settings')host.innerHTML=`${settingsHeading('宿の基本設定','客室の利用方式と、チェックイン時に適用する内容を設定します。')}<form id="settingsForm" class="panel settings-form"><section class="form-section"><h3>客室での利用方法</h3><p>注文・予約・チャットなどの機能は、どちらの方式でも使えます。</p><div class="setting-row"><label for="roomMode">客室の利用方式</label><div><select id="roomMode" name="roomMode"><option value="qr" ${S.roomMode==='qr'?'selected':''}>QR方式（お客様のスマートフォン）</option><option value="tablet" ${S.roomMode==='tablet'?'selected':''}>客室タブレット方式</option></select><p class="field-help">QR方式は、お客様からの発信を中心に運用してください。</p></div></div></section><section class="form-section"><h3>食事の基本区分</h3><div class="setting-row"><label for="defaultMealStyle">チェックイン時の食事場所</label><div><select id="defaultMealStyle" name="mealStyle"><option value="dining" ${S.defaultMealStyle==='dining'?'selected':''}>基本：お食事処（会場食）</option><option value="room" ${S.defaultMealStyle==='room'?'selected':''}>基本：お部屋食</option></select><p class="field-help">滞在中の客室は、客室詳細から個別に変更できます。</p></div></div></section><section class="form-section"><h3>スタッフ認証</h3><div class="setting-row"><label for="newPin">新しい4桁PIN</label><div><input id="newPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" placeholder="変更するときだけ入力"><p class="field-help">フロントと送迎スタッフのログインに使用します。</p></div></div></section>${saveActions('設定を保存・全客室へ反映')}</form>`;
+  if(tab==='guide')host.innerHTML=`${settingsHeading('館内案内・Wi-Fi','保存した内容は、滞在中のお客様の画面へすぐに反映されます。')}<form id="guideForm" class="panel settings-form"><section class="form-section"><h3>Wi-Fi接続情報</h3><div class="form-grid"><label>ネットワーク名（SSID）<input name="wifiSsid" value="${esc(S.guideInfo.wifiSsid)}" required></label><label>Wi-Fiパスワード<input name="wifiPass" value="${esc(S.guideInfo.wifiPass)}"></label></div></section><section class="form-section"><label>館内利用規則<small>禁煙・静粛時間など、館内でお守りいただく内容</small><textarea name="houseRules" rows="5">${esc(S.guideInfo.houseRules)}</textarea></label></section><section class="form-section"><label>宿泊約款<small>宿で使用している正式な約款を入力してください。</small><textarea name="termsOfService" rows="10">${esc(S.guideInfo.termsOfService)}</textarea></label></section>${saveActions('館内案内を保存')}</form>`;
+  if(['menuItems','pickupLocations','shuttleSchedules','sharedFacilities'].includes(tab))renderMasterEditor(tab);
+  if(tab==='printing')host.innerHTML=`${settingsHeading('QRコードの印刷','客室と玄関・駐車場に設置するQRコードを印刷します。')}<section class="panel print-card"><h3>客室・玄関QRをまとめて印刷</h3><p>全客室と玄関のQRをA4用紙に印刷できます。客室のQRには利用コードは含まれません。チェックイン時に発行された利用コードを、別途お客様にお渡しください。</p><a class="btn" href="/ryokan-system-demo/print/" target="_blank" rel="noopener">${icon('qr')}印刷ページを開く</a></section>`;
+}
+function masterRow(kind,item={}){
+  const id=item.id||`${kind==='menuItems'?'m':kind==='sharedFacilities'?'fac':kind==='pickupLocations'?'loc':'schedule'}_${crypto.randomUUID()}`;
+  const field=(key,label,type='text',extra='')=>`<input data-field="${key}" aria-label="${label}" type="${type}" value="${esc(item[key]??'')}" ${extra}>`;
+  const remove=dataButton('削除','remove-master-row',{},'remove-row secondary');
+  if(kind==='menuItems')return `<tr class="master-row" data-id="${esc(id)}"><td>${field('name','メニュー名','text','required maxlength="100" placeholder="例：追加タオル"')}<details><summary>外国語名を登録</summary>${Object.entries(localeNames).filter(([l])=>l!=='ja').map(([l,name])=>`<label>${name}<input data-translation="${l}" value="${esc(item.nameTranslations?.[l]||'')}" maxlength="200"></label>`).join('')}</details></td><td>${field('category','カテゴリ','text','required maxlength="60" list="menuCategories" placeholder="例：無料サービス"')}</td><td>${field('price','価格（円）','number','required min="0" max="1000000" step="1" class="price-input"')}</td><td><label>提供状態<select data-field="active"><option value="true" ${item.active!==false?'selected':''}>提供中</option><option value="false" ${item.active===false?'selected':''}>提供停止</option></select></label>${item.id?'<small>過去の明細は残します</small>':remove}</td></tr>`;
+  if(kind==='pickupLocations')return `<tr class="master-row" data-id="${esc(id)}"><td>${field('name','送迎場所','text','required maxlength="100" placeholder="例：JR駅 お迎え"')}</td><td>${field('minutes','所要時間（分）','number','required min="1" max="300" step="1"')}</td><td class="delete-cell">${remove}</td></tr>`;
+  if(kind==='shuttleSchedules')return `<tr class="master-row" data-id="${esc(id)}"><td>${field('time','出発時刻','time','required')}</td><td>${field('destination','行き先','text','required maxlength="100"')}</td><td>${field('note','備考','text','maxlength="300"')}</td><td class="delete-cell">${remove}</td></tr>`;
+  const slots=item.slots||makeSlots('15:00','22:30',45);const reserved=S.facilityReservations.filter(x=>x.facilityId===id).length;
+  return `<article class="master-row facility-editor" data-id="${esc(id)}"><div class="row-heading"><strong>${esc(item.name||'新しい施設')}</strong>${reserved?`<small>予約 ${reserved}枠 · 予約中の施設は削除できません</small>`:remove}</div><label>施設名${field('name','施設名','text','required maxlength="100" placeholder="例：家族風呂"')}</label><div class="form-grid"><label>1枠の料金（円）<input data-field="price" type="number" min="0" max="1000000" value="${item.price??0}" required></label><label>1枠の時間（分）<input data-field="slotDurationMins" type="number" min="5" max="180" value="${item.slotDurationMins??45}" required></label><label>1滞在の上限（枠）<input data-field="maxSlotsPerStay" type="number" min="1" max="20" value="${item.maxSlotsPerStay??2}" required></label></div><p class="slot-limit">最大利用時間：<output>${(item.slotDurationMins??45)*(item.maxSlotsPerStay??2)}</output>分 / 1滞在</p><details><summary>予約時間枠を編集</summary><p class="muted">営業時間から時間枠を作成できます。予約が入っている枠は削除・変更できません。</p><div class="slot-tools"><label>開始<input type="time" data-slot="start" value="${esc(slots[0]?.time?.split('〜')[0]||'15:00')}"></label><label>終了<input type="time" data-slot="end" value="${esc(slots.at(-1)?.time?.split('〜')[1]||'22:30')}"></label>${dataButton('時間枠を作成','generate-slots',{},'secondary')}</div><label>予約時間枠（1行に1枠）<textarea data-field="slots" required>${esc(slots.map(x=>x.time).join('\n'))}</textarea></label></details></article>`;
+}
+function makeSlots(start,end,duration){
+  const toMinutes=v=>{if(!/^\d{2}:\d{2}$/.test(v))throw Error('開始・終了時刻を入力してください');const [h,m]=v.split(':').map(Number);return h*60+m;};
+  let current=toMinutes(start);const last=toMinutes(end);if(!Number.isInteger(duration)||duration<5||duration>180||last<=current)throw Error('終了時刻は開始時刻より後にし、1枠の時間は5〜180分にしてください');
+  if((last-current)%duration!==0)throw Error('営業時間を1枠の時間で割り切れるように設定してください');
+  const fmt=n=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;const slots=[];
+  while(current+duration<=last){slots.push({time:`${fmt(current)}〜${fmt(current+duration)}`});current+=duration;}return slots;
+}
+function renderMasterEditor(kind){
+  const labels={menuItems:['注文メニュー','無料サービスも有料メニューも、ここで管理します。価格を0円にすると無料サービスになります。','メニューを追加'],pickupLocations:['送迎場所','乗車連絡から到着予定時刻を計算するための、標準所要時間を設定します。','送迎場所を追加'],shuttleSchedules:['送迎時刻表','送迎スタッフに表示する出発時刻と行き先を設定します。','時刻を追加'],sharedFacilities:['施設・予約枠','施設ごとに料金、1枠の時間、滞在中に予約できる枠数を設定します。','施設を追加']};
+  const [title,description,add]=labels[kind];const headings={menuItems:['メニュー名','カテゴリ','価格（円）','提供状態'],pickupLocations:['送迎場所','所要時間（分）',''],shuttleSchedules:['出発時刻','行き先','備考','']};
+  const rows=S[kind].map(x=>masterRow(kind,x)).join('');
+  $('#admin').innerHTML=`${settingsHeading(title,description)}<form class="masterForm" data-kind="${kind}"><div class="master-toolbar"><p>${S[kind].length}件登録</p>${dataButton(`＋ ${add}`,'add-master-row',{kind},'secondary small')}</div>${kind==='sharedFacilities'?`<div class="master-rows">${rows}</div>`:`<div class="table-wrap"><table class="editor-table"><thead><tr>${headings[kind].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody class="master-rows">${rows}</tbody></table></div>`}${kind==='menuItems'?`<datalist id="menuCategories">${[...new Set(S.menuItems.map(m=>m.category))].map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>`:''}<div class="settings-bottom"><small class="save-state">変更後は保存してください</small><button type="submit">${title}を保存</button></div></form>`;
+}
+function collectMaster(form){
+  return [...form.querySelectorAll('.master-row')].map(row=>{const old=S[form.dataset.kind].find(x=>x.id===row.dataset.id);const result={id:row.dataset.id,...(['menuItems','sharedFacilities'].includes(form.dataset.kind)?{nameTranslations:{...old?.nameTranslations}}:{})};if(form.dataset.kind==='menuItems')result.active=old?.active!==false;for(const field of row.querySelectorAll('[data-field]')){const key=field.dataset.field;result[key]=key==='slots'?field.value.trim().split(/\r?\n/).filter(Boolean).map(time=>({time:time.trim()})):key==='active'?field.value==='true':field.type==='number'?Number(field.value):field.value.trim();}for(const field of row.querySelectorAll('[data-translation]'))result.nameTranslations[field.dataset.translation]=field.value.trim();return result;});
+}
+
+
+const advanceStatus={reserved:'予約受付済み','checked-in':'滞在中','checked-out':'チェックアウト済み',cancelled:'キャンセル'};
+function advanceReservations(id){return S.facilityReservations.filter(x=>x.advanceBookingId===id);}
+function leaveAdvance(){if(bookingDirty&&!confirm('保存していない変更があります。破棄して移動しますか？'))return false;bookingDirty=false;return true;}
+function bookingDateChanges(b){const held=advanceReservations(b.id);return held.length?`<section class="advance-section"><h3>貸切風呂・施設の予約日時</h3><p class="field-help">宿泊日を変更する場合は、下記の予約日も合わせて変更してください。変更先が埋まっている場合、元の予約を残して保存を止めます。</p>${held.map(x=>{const f=S.sharedFacilities.find(f=>f.id===x.facilityId);return `<div class="advance-change" data-reservation="${esc(x.id)}" data-facility="${esc(f.id)}"><strong>${esc(x.facilityName)} · ${yen(x.unitPrice)}（税込）</strong><div class="form-grid"><label>予約日<input type="date" data-booking-date value="${x.date}" required></label><label>予約時間<select data-booking-slot>${f.slots.map((slot,i)=>`<option value="${i}" ${slot.id===x.slotId?'selected':''}>${esc(slot.time)}</option>`).join('')}</select></label></div></div>`;}).join('')}</section>`:'';}
+function advanceFacilityForm(b){const current=S.facilityReservations.find(x=>x.id===bookingFacilityEdit),facility=S.sharedFacilities.find(f=>f.id===current?.facilityId)||S.sharedFacilities[0];if(!facility)return '<p>予約可能な施設がありません。管理設定から施設を登録してください。</p>';return `<details class="panel advance-section advance-add" ${current?'open':''}><summary>${current?'施設予約の日時・施設を変更':'貸切風呂・施設の予約を追加'}</summary><form id="advanceFacilityForm" data-reservation="${esc(current?.id||'')}"><div class="form-grid"><label>施設<select name="facilityId">${S.sharedFacilities.map(f=>`<option value="${esc(f.id)}" ${f.id===facility.id?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label><label>利用日<input type="date" name="date" value="${current?.date||b.stay.arrivalDate}" min="${b.stay.arrivalDate}" max="${b.stay.departureDate}" required></label><label>利用時間<select name="slotIndex" required></select></label></div><p id="advanceQuote" class="notice" aria-live="polite"></p><p class="field-help">有料分はチェックイン時に明細へ加算します。予約上限は滞在全体の合計です。</p><div class="toolbar"><button>${current?'施設予約の変更を保存':'この枠を確保する'}</button>${current?dataButton('変更をやめる','advance-stop-edit',{},'secondary'):''}</div></form></details>`;}
+function updateAdvanceSlots(selected=''){
+ const form=$('#advanceFacilityForm');if(!form)return;const b=S.advanceBookings.find(x=>x.id===bookingId),f=S.sharedFacilities.find(x=>x.id===form.elements.facilityId.value),date=form.elements.date.value,current=S.facilityReservations.find(x=>x.id===form.dataset.reservation);
+ const others=S.facilityReservations.filter(x=>x.id!==current?.id),count=others.filter(x=>x.advanceBookingId===b.id&&x.facilityId===f.id).length;
+ form.elements.slotIndex.innerHTML='<option value="">時間を選んでください</option>'+f.slots.map((slot,i)=>{const occupied=others.some(x=>x.facilityId===f.id&&x.slotId===slot.id&&(!x.date||x.date===date)),past=Date.parse(date+'T'+slot.time.slice(0,5)+':00+09:00')<=Date.now(),after=date===b.stay.departureDate&&slot.time.split('〜')[1]>b.stay.checkoutTime,full=count>=f.maxSlotsPerStay;const label=occupied?'予約済み':past?'受付終了':after?'出発後':full?'上限到達':'空き';return `<option value="${i}" ${String(i)===String(selected)?'selected':''} ${occupied||past||after||full?'disabled':''}>${esc(slot.time)} · ${label}</option>`;}).join('');
+ $('#advanceQuote').textContent=`${f.slots[0]?.time.slice(0,5)}〜${f.slots.at(-1)?.time.split('〜')[1]} / 1枠${f.slotDurationMins}分 / 1滞在${f.maxSlotsPerStay}枠まで / 料金 ${yen(current?.facilityId===f.id?current.unitPrice:f.price)}（税込）`;
+}
+function renderBookings(force=false){
+ const host=$('#admin');if(!host||bookingDirty&&!force)return;
+ if(!bookingId){const list=S.advanceBookings.filter(b=>bookingStatusFilter==='all'||b.status===bookingStatusFilter).sort((a,b)=>a.stay.arrivalDate.localeCompare(b.stay.arrivalDate));host.innerHTML=`<div class="section-title"><div><h2>事前予約</h2><p>お部屋が決まる前でも、宿泊日と貸切風呂の枠を確保できます。</p></div>${dataButton('宿泊予約を登録','advance-new',{},'primary')}</div><section class="panel"><label>表示する予約<select id="bookingStatusFilter">${[['reserved','予約受付済み'],['checked-in','滞在中'],['checked-out','チェックアウト済み'],['cancelled','キャンセル'],['all','すべて']].map(([id,n])=>`<option value="${id}" ${id===bookingStatusFilter?'selected':''}>${n}</option>`).join('')}</select></label><div class="advance-list">${list.map(b=>`<article class="advance-list-row"><div><small>${esc(b.reference)} · ${advanceStatus[b.status]}</small><h3>${esc(b.stay.guestName)} 様 · ${b.stay.guestCount}名</h3><p>${bookingDate(b.stay.arrivalDate)}〜${bookingDate(b.stay.departureDate)} · ${nightsOf(b.stay)}泊</p><p class="muted">${b.status==='reserved'?`施設予約 ${advanceReservations(b.id).length}件 · 客室未割当`:b.roomId?`${esc(b.roomId)}号室`:''}</p></div>${dataButton('予約を開く','advance-open',{id:b.id},'secondary')}</article>`).join('')||'<p class="muted">該当する予約はありません。</p>'}</div></section>`;return;}
+ const b=bookingId==='new'?null:S.advanceBookings.find(x=>x.id===bookingId);if(bookingId!=='new'&&!b){bookingId=null;renderBookings(true);return;}
+ host.dataset.bookingRevision=b?.revision??'';const editing=!b||bookingEdit,held=b?advanceReservations(b.id):[];
+ host.innerHTML=`<div class="section-title"><h2>${b?`${esc(b.reference)} · ${esc(b.stay.guestName)}様`:'宿泊予約の登録'}</h2>${dataButton('予約一覧へ戻る','advance-back',{},'secondary')}</div>${editing?`<section class="panel"><form id="advanceBookingForm">${stayFields(b||{})}<label>連絡先<input name="contact" value="${esc(b?.contact||'')}" maxlength="200" placeholder="電話番号など"></label><label>申し送り<textarea name="note" maxlength="1000">${esc(b?.note||'')}</textarea></label>${b?bookingDateChanges(b):''}<p class="muted">保存しても客室の利用コードは発行されません。ご到着時に客室を選んでチェックインします。</p><div class="toolbar"><button>${b?'宿泊・施設の変更を保存':'宿泊予約を保存'}</button>${b?dataButton('編集をやめる','advance-stop-edit',{},'secondary'):''}</div></form></section>`:`<section class="panel advance-section"><div class="section-title"><h3>${advanceStatus[b.status]}</h3>${b.status==='reserved'?dataButton('宿泊日・内容を変更','advance-edit',{},'secondary'):''}</div><dl class="booking-facts"><div><dt>宿泊日程</dt><dd>${bookingDate(b.stay.arrivalDate)}〜${bookingDate(b.stay.departureDate)}<br>${nightsOf(b.stay)}泊${nightsOf(b.stay)+1}日 · ${b.stay.guestCount}名</dd></div><div><dt>チェックアウト・表示言語</dt><dd>${esc(b.stay.checkoutTime)} / ${localeNames[b.stay.locale]}</dd></div>${b.contact?`<div><dt>連絡先</dt><dd>${esc(b.contact)}</dd></div>`:''}${b.roomId?`<div><dt>客室</dt><dd>${esc(b.roomId)}号室</dd></div>`:''}</dl>${b.note?`<p class="advance-note">${esc(b.note)}</p>`:''}</section><section class="panel advance-section"><h3>確保している施設予約</h3>${held.map(x=>`<article class="advance-held"><div><strong>${esc(x.facilityName||S.sharedFacilities.find(f=>f.id===x.facilityId)?.name)}</strong><p>${bookingDate(x.date)} ${esc(x.time)} · ${yen(x.unitPrice)}（税込）</p></div>${b.status==='reserved'?`<div class="toolbar">${dataButton('日時を変更','advance-move',{reservation:x.id},'secondary')}${dataButton('施設予約を取消','advance-remove',{reservation:x.id},'secondary')}</div>`:''}</article>`).join('')||`<p class="muted">${b.status==='checked-out'?'施設利用は客室のアーカイブに保管されています。':'施設予約はありません。'}</p>`}</section>${b.status==='reserved'?advanceFacilityForm(b):''}${b.status==='reserved'?`<section class="panel advance-section"><h3>ご到着時のチェックイン</h3><p>到着を確認してから客室を選んでください。施設予約と料金を引き継ぎます。</p>${S.today<b.stay.arrivalDate?`<p class="notice">${b.stay.arrivalDate}からチェックインできます。</p>`:''}<form id="advanceCheckinForm"><label>ご案内する客室<select name="roomId" required><option value="">客室を選んでください</option>${S.rooms.filter(r=>!r.active).map(r=>`<option value="${esc(r.roomId)}">${esc(r.roomId)}号室</option>`).join('')}</select></label><button ${S.today<b.stay.arrivalDate||S.today>b.stay.departureDate?'disabled':''}>この客室でチェックイン</button></form></section><div class="toolbar">${dataButton('宿泊予約をキャンセル','advance-cancel',{},'danger secondary')}</div>`:''}<details class="panel advance-section"><summary>変更履歴</summary>${[...b.history].reverse().map(h=>`<p>${dateTime(h.at)} · ${esc({'created':'宿泊予約を登録','updated':'宿泊内容を変更','cancelled':'宿泊予約をキャンセル','facility-reserved':'施設枠を確保','facility-changed':'施設予約を変更','facility-cancelled':'施設予約を取消','facilities-rescheduled':'宿泊日変更に合わせて施設日時を変更','checked-in':'チェックイン・施設予約を引継ぎ','stay-updated':'滞在日程を変更','checked-out':'チェックアウト','facility-reserved-during-stay':'滞在中に施設予約を追加','facility-cancelled-during-stay':'滞在中に施設予約を取消'}[h.type]||h.type)}</p>`).join('')}</details>`}`;
+ if($('#advanceFacilityForm')){const current=held.find(x=>x.id===bookingFacilityEdit),f=current&&S.sharedFacilities.find(f=>f.id===current.facilityId);updateAdvanceSlots(current?f.slots.findIndex(s=>s.id===current.slotId):'');}
+}
+async function reloadAdvance(){S=await api('/api/state');bookingDirty=false;bookingEdit=false;bookingFacilityEdit=null;renderBookings(true);}
+async function advanceClick(a,d){
+ if(['advance-new','advance-open','advance-back','advance-edit','advance-stop-edit','advance-move'].includes(a)){if(!leaveAdvance())return;if(a==='advance-new'){bookingId='new';bookingEdit=true;}if(a==='advance-open'){bookingId=d.id;bookingEdit=false;}if(a==='advance-back'){bookingId=null;bookingEdit=false;}if(a==='advance-edit')bookingEdit=true;if(a==='advance-stop-edit'){bookingEdit=false;bookingFacilityEdit=null;}if(a==='advance-move')bookingFacilityEdit=d.reservation;renderBookings(true);return;}
+ if(bookingDirty)throw Error('先に編集内容を保存、または編集をやめてください');
+ const b=S.advanceBookings.find(x=>x.id===bookingId);
+ if(a==='advance-remove'){if(!await askDecision({title:'施設予約の取消',message:'確保している施設枠を解放します。',confirmLabel:'施設予約を取り消す',danger:true}))return;await action('booking-cancel-reservation',{id:b.id,revision:Number($('#admin').dataset.bookingRevision),reservationId:d.reservation});await reloadAdvance();}
+ if(a==='advance-cancel'){if(!await askDecision({title:'宿泊予約のキャンセル',message:`${b.stay.guestName}様の宿泊予約をキャンセルします。確保している施設枠もすべて解放します。`,confirmLabel:'宿泊予約をキャンセル',danger:true}))return;await action('booking-cancel',{id:b.id,revision:Number($('#admin').dataset.bookingRevision)});await reloadAdvance();}
+}
+async function submitAdvance(form,values){
+ if(form.id==='advanceBookingForm'){const payload={stay:{...values,guestCount:Number(values.guestCount)},contact:values.contact,note:values.note};if(bookingId==='new'){const x=await action('booking-create',payload);bookingId=x.id;}else{payload.id=bookingId;payload.revision=Number($('#admin').dataset.bookingRevision);payload.facilityChanges=[...form.querySelectorAll('[data-reservation]')].map(row=>({reservationId:row.dataset.reservation,facilityId:row.dataset.facility,date:row.querySelector('[data-booking-date]').value,slotIndex:Number(row.querySelector('[data-booking-slot]').value)}));await action('booking-update',payload);}await reloadAdvance();toast('宿泊予約を保存しました');}
+ if(form.id==='advanceFacilityForm'){const f=S.sharedFacilities.find(x=>x.id===values.facilityId),slot=f.slots[Number(values.slotIndex)],previous=S.facilityReservations.find(x=>x.id===form.dataset.reservation),quotedPrice=previous?.facilityId===f.id?previous.unitPrice:f.price;if(!await askDecision({title:form.dataset.reservation?'施設予約の変更':'施設の事前予約',message:`${f.name}\n${values.date} ${slot.time}\n利用料金 ${yen(quotedPrice)}（税込）\n料金はチェックイン時に明細へ加算します。`,confirmLabel:form.dataset.reservation?'この日時に変更する':'この枠を確保する'}))return;await action(form.dataset.reservation?'booking-reservation-update':'booking-reserve',{id:bookingId,revision:Number($('#admin').dataset.bookingRevision),...values,quotedPrice,slotIndex:Number(values.slotIndex),reservationId:form.dataset.reservation||undefined});await reloadAdvance();toast('施設予約を保存しました');}
+ if(form.id==='advanceCheckinForm'){if(bookingDirty)throw Error('先に編集内容を保存してください');const b=S.advanceBookings.find(x=>x.id===bookingId);if(!await askDecision({title:'ご到着・チェックインの確認',message:`${b.stay.guestName}様を${values.roomId}号室へご案内します。\n施設予約と利用料を引き継ぎ、客室の利用を開始します。`,confirmLabel:'到着を確認してチェックイン'}))return;const x=await action('booking-checkin',{id:bookingId,revision:Number($('#admin').dataset.bookingRevision),roomId:values.roomId});await reloadAdvance();roomDetail(values.roomId);$('#accessCode').hidden=false;$('#accessCode').textContent=`利用コード：${x.accessCode}`;}
+}
+
+function orderTable(orders,editable,room){return `<div class="table-wrap"><table><thead><tr><th>内容</th><th>数量</th><th>請求額</th>${editable?'<th>操作</th>':''}</tr></thead><tbody>${orders.map(o=>`<tr><td>${esc(o.name)}${o.serviceApplied?'<br><span class="perk">🎁 サービス適用</span>':''}${o.freeQuantity?`<br><small>無料 ${o.freeQuantity}点</small>`:''}</td><td>${o.quantity}</td><td>${yen(o.subtotal)}</td>${editable?`<td>${dataButton('🎁 サービス（0円化）','comp',{room,id:o.id},'small secondary')}</td>`:''}</tr>`).join('')||'<tr><td colspan="4">ご利用明細はありません</td></tr>'}</tbody></table></div>`;}
+function registryView(g){return g?`<dl>${[['name','氏名'],['address','住所'],['phone','連絡先'],['occupation','職業'],['nationality','国籍'],['passport','パスポート番号']].map(([k,n])=>`<dt>${n}</dt><dd>${esc(g[k])}</dd>`).join('')}</dl><img class="signature" src="${esc(g.signature)}" alt="宿泊者の手書きサイン">`:'<p>宿泊者名簿は未入力です。</p>';}
+function roomDetail(id){
+  const r=S.rooms.find(r=>r.roomId===id);if(!r)return;const v=r.vipPerks;const categories=[...new Set(S.menuItems.map(m=>m.category))];
+  $('#modal').dataset.room=id;
+  $('#modal').innerHTML=`<div class="dialog-heading"><button class="close secondary small" data-action="close">閉じる</button><h2>${esc(id)}<small> 号室</small></h2><p class="muted">${r.active?'ご滞在中':'空室'} · ${r.mealStyle==='room'?'お部屋食':'会場食'}${r.currentGuest?.name?` · ${esc(r.currentGuest.name)} 様`:''}</p><div class="toolbar">${dataButton('利用コードを表示','code',{room:id},'secondary small')}${dataButton(`${icon('phone')}内線発信`,'call',{target:`room:${id}`},'secondary small')}</div><p id="accessCode" class="notice" hidden></p></div><nav class="detail-tabs" aria-label="客室詳細">${[['overview','精算・チェックアウト'],['chat','フロントへメッセージを送る'],['perks','優待・食事場所'],['registry','宿泊者名簿']].map(([key,label])=>dataButton(label,'detail-tab',{tab:key},key==='overview'?'active':'')).join('')}</nav><div data-detail-panel="overview"><div class="detail-body"><div class="detail-total"><span>この滞在のご利用合計</span><strong>${yen(total(r))}</strong></div>${orderTable(r.orders,true,id)}</div><div class="dialog-footer"><small>精算内容を確認してからチェックアウトしてください。客室の全端末が利用終了になります。</small>${dataButton('精算を確認してチェックアウト','checkout',{room:id},'danger')}</div></div><section class="detail-body" data-detail-panel="chat" hidden><h3>客室とのチャット</h3><div id="frontChat" class="chat">${chatHTML(S.chats[id]||[])}</div><form class="chatForm" data-room="${esc(id)}"><label>メッセージ<input name="message" maxlength="1000" required placeholder="お客様へのメッセージを入力"></label><button>送信</button></form></section><section class="detail-body" data-detail-panel="perks" hidden><form id="perksForm" data-room="${esc(id)}"><h3>食事場所</h3><label>この客室の食事場所<select name="mealStyle"><option value="dining" ${r.mealStyle==='dining'?'selected':''}>会場食</option><option value="room" ${r.mealStyle==='room'?'selected':''}>部屋食</option></select></label><h3 style="margin-top:28px">特別優待</h3><label>優待名<input name="label" value="${esc(v.label)}" placeholder="例：飲み放題付きプラン"></label><p class="muted">無料にするカテゴリを選択</p><div class="check-grid">${categories.map(c=>`<label><input type="checkbox" name="category" value="${esc(c)}" ${v.freeCategories.includes(c)?'checked':''}> ${esc(c)}</label>`).join('')}</div><details><summary>メニューを個別に無料にする</summary><div class="check-grid">${S.menuItems.map(m=>`<label><input type="checkbox" name="menu" value="${esc(m.id)}" ${v.freeMenuIds.includes(m.id)?'checked':''}> ${esc(m.name)}</label>`).join('')}</div></details><label>無料ドリンク枠（滞在合計杯数）<input name="quota" type="number" min="0" max="100" value="${v.freeDrinkQuota}"></label><p class="muted">現在 ${r.freeDrinkUsed}杯を利用済み。設定杯数を超えた分は通常料金です。</p><button>優待・食事場所を保存</button></form></section><section class="detail-body" data-detail-panel="registry" hidden><h3>この滞在の宿泊者名簿</h3>${registryView(r.currentGuest)}</section>`;
+  if(!$('#modal').open)$('#modal').showModal();
+}
+function detailTab(tab){document.querySelectorAll('#modal [data-detail-panel]').forEach(el=>el.hidden=el.dataset.detailPanel!==tab);document.querySelectorAll('#modal [data-action=detail-tab]').forEach(el=>el.classList.toggle('active',el.dataset.tab===tab));}
+function refreshRoomDetail(){
+  if($('#stayForm'))return;
+  const r=S.rooms.find(r=>r.roomId===$('#modal').dataset.room);
+  if(!r?.active){$('#modal').close();toast('この客室はチェックアウトされました');return;}
+  const summary=$('#modal .detail-total strong');if(summary)summary.textContent=yen(total(r));
+  const table=$('#modal [data-detail-panel=overview] .table-wrap');if(table)table.outerHTML=orderTable(r.orders,true,r.roomId);
+  if($('#frontChat'))$('#frontChat').innerHTML=chatHTML(S.chats[r.roomId]||[]);
+}
+
+function driverShell(){title('送迎・駐車場スタッフ');$('#app').innerHTML=`<div class="guest-shell driver-shell"><nav class="driver-shortcuts" aria-label="送迎スタッフの操作"><a class="btn secondary" href="#driverBoard">乗車連絡</a><a class="btn secondary" href="#driverArrival">到着連絡</a><button type="button" data-action="call" data-target="front" aria-label="フロントへ内線">${icon('phone')}内線</button></nav><section class="panel driver-board" id="driverBoard"><span class="tag">① 準備連絡</span><h2>お客様を乗車させました</h2><p>到着予定時刻を計算し、お出迎え・お茶の準備を連絡します。</p><form id="boardForm"><label>乗車場所<select name="locationId" id="locationSelect" aria-label="乗車場所"></select></label><label>お客様名・人数など<input name="party" maxlength="100" placeholder="例：山田様 4名"></label><button class="big-button">乗車済み・準備を連絡</button></form></section><section class="panel driver-arrival" id="driverArrival"><span class="tag">② 即時お出迎え</span><h2>お客様が到着しました</h2><p>玄関・駐車場への到着時に押してください。</p>${dataButton('送迎車が玄関に到着','arrival',{source:'shuttle'},'big-button danger')}${dataButton('自家用車・タクシーでお客様到着','arrival',{source:'car'},'big-button danger')}</section><section class="panel"><div id="driverStatus"></div></section></div>`;}
+function renderDriver(){const select=$('#locationSelect');const chosen=select.value;select.innerHTML=S.pickupLocations.map(l=>`<option value="${esc(l.id)}">${esc(l.name)} / ${l.minutes}分</option>`).join('');if([...select.options].some(o=>o.value===chosen))select.value=chosen;$('#driverStatus').innerHTML=`<h3 style="margin-top:20px">準備連絡中</h3>${S.activePickups.filter(x=>!x.done).map(x=>`<p>${esc(x.locationName)} · ${time(x.eta)} 到着予定 · ${esc(x.party)}</p>`).join('')||'<p>連絡はありません</p>'}<h3>送迎時刻表</h3>${S.shuttleSchedules.map(x=>`<p>${esc(x.time)} ${esc(x.destination)} ${esc(x.note)}</p>`).join('')||'<p>未登録</p>'}<h3>不在着信</h3>${S.missedCalls.filter(c=>!c.done).map(c=>`<p>${dateTime(c.endedAt)} ${dataButton('フロントへ折り返す','call',{target:'front'})}</p>`).join('')||'<p>なし</p>'}`;}
+function guestIcon(key){
+  const paths={home:'M3 11l9-8 9 8M5 10v11h14V10m-10 11v-7h6v7',terms:'M6 3h9l4 4v14H6V3m9 0v5h4M9 12h7m-7 4h7',housekeeping:'M4 7h16v14H4V7m3-4h10v4M8 12h8m-8 5h8',catalog:'M5 3v7m3-7v7m-6-7v7h6m-3 0v11M16 3c-4 4-4 8 0 9v9m0-18v9',facilities:'M3 12h18l-3 8H6l-3-8m4-4c3-3-2-3 1-6m4 6c3-3-2-3 1-6m4 6c3-3-2-3 1-6',meal:'M4 14a8 8 0 0 1 16 0M2 17h20M12 3v3',chat:'M4 4h16v12H9l-5 5V4zM8 8h8m-8 4h5',registry:'M6 3h12v18H6zM9 8h6m-6 4h6m-6 4h4',guide:'M3 4h6l3 2 3-2h6v15h-6l-3 2-3-2H3V4m9 2v15',bill:'M6 3h12v18l-3-2-3 2-3-2-3 2V3m3 5h6m-6 4h6'};
+  return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[key]||paths.guide}"/></svg>`;
+}
+function datePlus(date,days){return new Date(Date.parse(date+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);}
+function nightsOf(stay){return Math.round((Date.parse(stay.departureDate+'T00:00:00Z')-Date.parse(stay.arrivalDate+'T00:00:00Z'))/86400000);}
+
+function stayFields(r){const v=r.stay||{},arrival=v.arrivalDate||S.today,departure=v.departureDate||datePlus(arrival,1);return `<div class="form-grid"><label>代表者名<input name="guestName" value="${esc(v.guestName||'')}" required maxlength="100"></label><label>宿泊人数<input name="guestCount" type="number" min="1" max="20" value="${v.guestCount||2}" required></label><label>到着日<input name="arrivalDate" type="date" value="${arrival}" required></label><label>出発日<input name="departureDate" type="date" value="${departure}" required></label><label>チェックアウト時刻<input name="checkoutTime" type="time" value="${v.checkoutTime||'10:00'}" required></label><label>お客様の表示言語<select name="locale">${S.supportedLocales.map(l=>`<option value="${l}" ${l===(v.locale||'ja')?'selected':''}>${localeNames[l]}</option>`).join('')}</select></label></div><p id="stayNights" class="notice" aria-live="polite">${nightsOf({arrivalDate:arrival,departureDate:departure})}泊${nightsOf({arrivalDate:arrival,departureDate:departure})+1}日</p><p class="field-help">お客様へのご案内に使う言語を記録します。</p>`;}
+function stayPlans(r){return `<section class="panel"><h3>登録済みの予定</h3><p>日程短縮の前に、対象外になる予定を確認してください。取消は明細にも反映します。</p>${Object.entries(r.mealSchedules).map(([date,m])=>`<p>${date} · 夕食 ${esc(m.dinner||'なし')} / 朝食 ${esc(m.breakfast||'なし')} ${dataButton('この日の食事希望を取消','front-clear-meal',{date,room:r.roomId},'secondary small')}</p>`).join('')}${Object.entries(r.housekeeping).map(([date,h])=>`<p>${date} · ${h.cleaning==='none'?'清掃不要':'通常清掃'} / タオル ${h.towels}枚 ${dataButton('この日の清掃希望を取消','front-clear-housekeeping',{date,room:r.roomId},'secondary small')}</p>`).join('')}${S.facilityReservations.filter(x=>x.roomId===r.roomId).map(x=>`<p>${esc(x.date||'日付未確認')} ${esc(S.sharedFacilities.find(f=>f.id===x.facilityId)?.name)} ${esc(x.time)} ${dataButton('施設予約を取消','front-cancel-reservation',{id:x.id,room:r.roomId},'secondary small')}</p>`).join('')}</section>`;}
+function openStayEditor(id){const r=S.rooms.find(r=>r.roomId===id);stayDirty=false;$('#modal').dataset.room=id;$('#modal').innerHTML=`<div class="dialog-heading"><button class="secondary close" type="button" data-action="close">閉じる</button><h2>${esc(id)}号室 · ${r.active?'滞在日程の登録・変更':'チェックイン'}</h2></div><div class="detail-body"><form id="stayForm" data-room="${esc(id)}" data-active="${r.active}">${stayFields(r)}<p class="muted">日程を短縮する場合、期間外になる食事・施設予約・清掃希望を先に取消・変更してください。</p><button type="submit">${r.active?'滞在情報を保存':'チェックインを登録'}</button></form>${r.active?stayPlans(r):''}${r.undatedMealSchedule?`<hr><form id="legacyMealForm" data-room="${esc(id)}"><h3>旧食事予定の日付確認</h3><p>旧データには日付がありません。各食事の実施日を確認し、同じ日付分ずつ登録してください。</p><label>対象日<input type="date" name="date" required></label><label>夕食（対象外は空欄）<input type="time" name="dinner" value="${esc(r.undatedMealSchedule.dinner)}"></label><label>朝食（対象外は空欄）<input type="time" name="breakfast" value="${esc(r.undatedMealSchedule.breakfast)}"></label><label>アレルギー・備考<textarea name="allergy">${esc(r.undatedMealSchedule.allergy)}</textarea></label><label><input type="checkbox" name="confirmed">旧予定のすべての日付を登録・確認しました</label><button>日付付きの予定を保存</button></form>`:''}</div>`;if(!$('#modal').open)$('#modal').showModal();}
+function pickedDate(value,customer){if(!customer)return value||S.today;const st=S.room.stay;if(!st||st.needsReview)return '';return value>=st.arrivalDate&&value<=st.departureDate?value:S.today<st.arrivalDate?st.arrivalDate:S.today>st.departureDate?st.departureDate:S.today;}
+function dateControl(id,label,value,customer){const st=customer?S.room.stay:null;return `<label>${label}<input type="date" id="${id}" name="date" value="${value}" ${st&&!st.needsReview?`min="${st.arrivalDate}" max="${st.departureDate}"`:''} required></label>`;}
+function frontMealRows(){const date=mealDate||S.today;return S.rooms.filter(r=>r.active).map(r=>{const m=r.mealSchedules[date]||{};return `<tr><td>${esc(r.roomId)}</td><td>${r.mealStyle==='room'?'部屋食':'会場食'}</td><td>${esc(m.dinner||'—')}</td><td>${esc(m.breakfast||'—')}</td><td>${esc(m.allergy||'—')}${r.undatedMealSchedule?'<br><strong>旧予定の日付確認が必要</strong>':''}</td></tr>`;}).join('')||'<tr><td colspan="5">滞在中のお客様はいません。</td></tr>';}
+function undatedReservations(){const pending=S.facilityReservations.filter(x=>x.needsDateConfirmation);return pending.length?`<section class="panel"><h3>旧施設予約の日付確認（${pending.length}件）</h3><p>日付が決まるまで該当時間枠は新規予約を停止しています。滞在日程の確認後、予約日を登録してください。</p>${pending.map(x=>`<form class="reservationDateForm" data-id="${esc(x.id)}"><p>${esc(x.roomId)}号室 · ${esc(S.sharedFacilities.find(f=>f.id===x.facilityId)?.name)} · ${esc(x.time)}</p><label>予約日<input name="date" type="date" required></label><button>日付を登録</button> ${dataButton('旧予約を取消','cancel-undated',{id:x.id},'secondary')}</form>`).join('')}</section>`:'';}
+const guestSections=[['home','ホーム'],['catalog','ご注文・お部屋のお願い'],['facilities','お風呂・施設予約'],['meal','お食事の時間'],['chat','フロントへメッセージを送る'],['guide','館内案内'],['terms','宿泊約款・利用規則'],['bill','ご利用明細・お会計'],['housekeeping','清掃・タオルの希望'],['registry','宿泊者名簿']];
+function guestDate(date){return new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).format(new Date(date+'T00:00:00Z'));}
+function bookingDate(date){return `<time datetime="${esc(date)}">${date.slice(0,4)}年${guestDate(date)}</time>`;}
+function guestStayText(r){return !r.stay||r.stay.needsReview?'滞在日程はフロントへお尋ねください':`${guestDate(r.stay.arrivalDate)}〜${guestDate(r.stay.departureDate)} · ${nightsOf(r.stay)}泊${nightsOf(r.stay)+1}日`;}
+function roomShell(){
+ title(`${roomId}号室 · 客室サービス`);
+ $('#app').innerHTML=`<div class="guest-shell"><section class="hero"><div class="welcome-main"><span class="guest-eyebrow">客室のご案内</span><h2>ご滞在のご案内</h2><p id="staySummary"></p><p id="guestDeparture"></p></div><div class="stay-number" aria-label="${esc(roomId)}号室"><span>ROOM</span><strong>${esc(roomId)}</strong></div><div class="guest-contact">${dataButton(`${icon('phone')}フロントへ内線`,'call',{target:'front'},'guest-call')}<span>押すとスタッフを呼び出します</span></div></section><section class="wifi-strip" aria-label="WIFI接続情報"><span>WIFI接続情報</span><div id="wifiSummary"></div></section><nav id="roomTabs" class="guest-navigation" aria-label="客室サービス">${guestSections.map(([id,label])=>dataButton(`${guestIcon(id)}${label}`,'room-tab',{tab:id},id===roomTab?'active':'')).join('')}</nav><div class="guest-mobile-navigation"><button type="button" class="secondary" data-action="guest-home">ホームへ戻る</button><label class="sr-label" for="guestSection">画面を切り替える</label><select id="guestSection">${guestSections.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></div><div id="roomContent"></div><p id="roomModeNote" class="guest-device-note"></p></div>`;
+}
+function guestCardTitle(label){const chunks={'ご注文・お部屋のお願い':['ご注文・','お部屋の','お願い'],'フロントへメッセージを送る':['フロントへ','メッセージ','を送る'],'宿泊約款・利用規則':['宿泊約款・','利用規則'],'清掃・タオルの希望':['清掃・','タオルの希望']};return (chunks[label]||[label]).map(text=>`<span class="guest-word">${esc(text)}</span>`).join('<wbr>');}
+function guestHomeKey(r){return JSON.stringify([r.stay,r.mealSchedules,S.today,S.facilityReservations.filter(x=>x.roomId===roomId),S.sharedFacilities.map(f=>[f.id,f.name])]);}
+function guestHome(r){
+ const cards=[['catalog','ご注文・お部屋のお願い','飲み物・追加のお料理・タオルなど'],['facilities','お風呂・施設予約','空いている日時を確認・予約'],['guide','館内案内','お風呂・お食事処の営業案内'],['terms','宿泊約款・利用規則','ご利用前にお読みください'],['meal','お食事の時間','日ごとの夕食・朝食のご希望'],['chat','フロントへメッセージを送る','ご相談・ご要望を文字で連絡'],['bill','ご利用明細・お会計','この滞在のご利用額を確認'],['housekeeping','清掃・タオルの希望','日ごとの予定を確認・変更'],['registry','宿泊者名簿','ご宿泊者情報とサインの登録']];
+ const st=r.stay,day=st&&!st.needsReview?pickedDate('',true):'',meal=r.mealSchedules[day],bookings=S.facilityReservations.filter(x=>x.roomId===roomId&&x.date===day).sort((a,b)=>a.time.localeCompare(b.time));
+ const schedule=[];if(meal?.breakfast)schedule.push(`<div><span>朝食 ${esc(meal.breakfast)}</span><span>${r.mealStyle==='room'?'お部屋食':'お食事処'}</span></div>`);if(meal?.dinner)schedule.push(`<div><span>夕食 ${esc(meal.dinner)}</span><span>${r.mealStyle==='room'?'お部屋食':'お食事処'}</span></div>`);for(const x of bookings)schedule.push(`<div><span>${esc(x.time)}</span><span>${esc(S.sharedFacilities.find(f=>f.id===x.facilityId)?.name||'施設予約')}</span></div>`);
+ return `<section class="guest-home"><div class="guest-section-heading"><h2>ご用の項目をお選びください</h2></div><div class="guest-home-grid">${cards.map(([id,label,desc])=>`<button type="button" class="guest-home-card" data-action="guest-open" data-tab="${id}"><span class="guest-card-icon">${guestIcon(id)}</span><strong>${guestCardTitle(label)}</strong><span class="guest-card-description">${desc}</span></button>`).join('')}</div>${schedule.length?`<section class="guest-today"><h3>${day===S.today?'本日のご予定':`${guestDate(day)}のご予定`}</h3>${schedule.join('')}</section>`:''}</section>`;
+}
+function openGuestSection(section){roomTab=guestSections.some(([id])=>id===section)?section:'home';renderRoom(true);window.scrollTo({top:0,behavior:'instant'});}
+
+function facilityTable(customer){
+ if(!S.sharedFacilities.some(f=>f.id===selectedFacility))selectedFacility='';const facilities=customer&&selectedFacility?S.sharedFacilities.filter(f=>f.id===selectedFacility):S.sharedFacilities;facilityDate=pickedDate(facilityDate,customer);
+ if(customer&&!facilityDate)return '<p class="notice">フロントで滞在日程を確認した後、ご予約いただけます。</p>';
+ const bookings=S.facilityReservations||[],date=facilityDate;
+ const times=[...new Set(facilities.flatMap(f=>f.slots.map(s=>s.time)))].sort();
+ return `<div class="form-grid facility-controls">${dateControl('facilityDate','利用日',date,customer)}${customer?`<label>施設を選ぶ<select id="facilityFilter" aria-label="施設を選ぶ"><option value="">すべての施設</option>${S.sharedFacilities.map(f=>`<option value="${esc(f.id)}" ${f.id===selectedFacility?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label>`:''}</div><div class="facility-rules">${facilities.map(f=>{const used=bookings.filter(x=>x.facilityId===f.id&&x.roomId===roomId).length;const first=f.slots.find(slot=>!(customer&&used>=f.maxSlotsPerStay)&&(!customer||date!==S.room.stay.departureDate||slot.time.split('〜')[1]<=S.room.stay.checkoutTime)&&Date.parse(date+'T'+slot.time.slice(0,5)+':00+09:00')>Date.now()&&!bookings.some(x=>x.facilityId===f.id&&x.slotId===slot.id&&(!x.date||x.date===date)));return `<section><strong>${esc(f.name)}</strong><p>${esc(f.slots[0]?.time.slice(0,5))}〜${esc(f.slots.at(-1)?.time.split('〜')[1])}</p><p>${f.price===0?'無料（¥0）':yen(f.price)+'（税込）'} / 1枠${f.slotDurationMins}分</p><p>1滞在${f.maxSlotsPerStay}枠・最大${f.slotDurationMins*f.maxSlotsPerStay}分${customer?` / 予約済み${used}枠`:''}</p><span>${first?`最も早い空き ${first.time.slice(0,5)}`:customer&&used>=f.maxSlotsPerStay?'滞在中の上限に達しています':'この日の受付可能な空きはありません'}</span></section>`;}).join('')}</div>${customer?'<p class="facility-help">自室の予約枠を押すと取消できます。上限は滞在全体の合計です。</p>':''}<div class="table-wrap"><table><thead><tr><th>時間帯</th>${facilities.map(f=>`<th>${esc(f.name)}</th>`).join('')}</tr></thead><tbody>${times.map(t=>`<tr><th>${esc(t)}</th>${facilities.map(f=>{const i=f.slots.findIndex(s=>s.time===t),slot=f.slots[i];if(!slot)return '<td>利用時間外</td>';const booking=bookings.find(x=>x.facilityId===f.id&&x.slotId===slot.id&&(!x.date||x.date===date));const mine=booking?.roomId===roomId&&!booking.needsDateConfirmation;const full=customer&&bookings.filter(x=>x.facilityId===f.id&&x.roomId===roomId).length>=f.maxSlotsPerStay;const passed=Date.parse(date+'T'+t.slice(0,5)+':00+09:00')<=Date.now();const after=customer&&date===S.room.stay.departureDate&&t.split('〜')[1]>S.room.stay.checkoutTime;const label=booking?.needsDateConfirmation?'日付確認待ち':mine?'自室予約・取消':booking?'予約済み':after?'出発後':passed?'受付終了':full?'上限到達':'空き・予約';return `<td>${customer?`<button type="button" data-action="${mine?'cancel-reservation':'reserve'}" data-date="${date}" data-facility="${esc(f.id)}" data-slot="${i}" ${!mine&&(booking||full||passed||after)?'disabled':''} class="${mine?'':'secondary'}">${label}</button>`:booking?booking.roomId?`${esc(booking.roomId)}号室${booking.needsDateConfirmation?'・日付未確認':''}`:`事前予約 · ${esc(S.advanceBookings.find(x=>x.id===booking.advanceBookingId)?.stay.guestName||'お客様')}`:'空き'}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function chatHTML(messages){return messages.map(m=>`<div class="bubble ${m.from==='front'?'front':''}"><small>${m.from==='front'?'フロント':'客室'} · ${time(m.createdAt)}</small><div>${esc(m.message)}</div></div>`).join('')||'<p class="muted">メッセージはありません。</p>';}
+function renderRoom(force){
+  const host=$('#roomContent');if(!host)return;const r=S.room;$('#staySummary').textContent=guestStayText(r);$('#guestDeparture').textContent=r.stay&&!r.stay.needsReview?`チェックアウト ${r.stay.checkoutTime}`:'';document.body.classList.toggle('guest-home-view',roomTab==='home');$('#roomTabs').hidden=roomTab==='home';$('.guest-mobile-navigation').hidden=roomTab==='home';$('#guestSection').value=roomTab;$('#wifiSummary').innerHTML=`<span>SSID <strong>${esc(S.guideInfo.wifiSsid)}</strong></span><span>パスワード <strong>${esc(S.guideInfo.wifiPass)}</strong></span>`;
+  // Do not erase unsent messages, meal fields, or a hand-drawn signature on state updates.
+  if(!force&&roomTab==='home'&&host.dataset.tab==='home'&&host.dataset.homeKey===guestHomeKey(r))return;
+  if(!force && ['registry','meal','housekeeping'].includes(roomTab) && host.dataset.tab===roomTab)return;
+  if(!force && roomTab==='chat' && host.dataset.tab==='chat'){const chat=$('#roomChat');chat.innerHTML=chatHTML(S.chats);return;}
+  const quantities=Object.fromEntries([...host.querySelectorAll('input[id^="qty_"]')].map(i=>[i.id,i.value]));
+  host.dataset.tab=roomTab;document.querySelectorAll('#roomTabs button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===roomTab);b.setAttribute('aria-current',b.dataset.tab===roomTab?'page':'false');});
+  if(roomTab==='home'){host.innerHTML=guestHome(r);host.dataset.homeKey=guestHomeKey(r);}
+  if(roomTab==='catalog'){
+    const categories=[...new Set(S.menuItems.map(m=>m.category))];const v=r.vipPerks;
+    host.innerHTML=`<div class="catalog-heading"><div><h2>ご注文・お部屋のお願い</h2><p>お飲み物から、お部屋で必要なものまで。<br>ご希望のお品をお選びください。</p></div>${v.label?`<span class="tag">${esc(v.label)}</span>`:''}</div><div class="catalog-tools"><label>カテゴリ<select id="categoryFilter"><option value="">すべて</option>${categories.map(c=>`<option value="${esc(c)}" ${filter===c?'selected':''}>${esc(c==='ドリンク'?'お飲み物':c==='無料サービス'?'無料サービス（¥0）':c)}</option>`).join('')}</select></label>${v.freeDrinkQuota>0?`<p class="quota-note">無料ドリンク：残り ${Math.max(0,v.freeDrinkQuota-r.freeDrinkUsed)}杯<br>超過分は通常料金となります。</p>`:'<p class="quota-note">価格は1点あたりの金額です。<br>無料サービスもこちらから承ります。</p>'}</div><div class="menu-grid">${S.menuItems.filter(m=>!filter||m.category===filter).map(m=>{const free=v.freeCategories.includes(m.category)||v.freeMenuIds.includes(m.id);return `<article class="card menu-item"><span class="tag">${esc(m.category)}</span><h3>${esc(m.name)}</h3><p class="price">${free&&m.price>0?`<s class="muted">${yen(m.price)}</s><span class="perk">特別優待 ¥0</span>`:m.price===0?'無料（¥0）':yen(m.price)+'<small>（税込）</small>'}</p><div class="toolbar"><div class="quantity-control"><button type="button" data-action="quantity-step" data-id="${esc(m.id)}" data-delta="-1" aria-label="${esc(m.name)}の数量を減らす">−</button><input aria-label="${esc(m.name)}の数量" type="number" inputmode="numeric" min="1" max="20" value="1" id="qty_${esc(m.id)}"><button type="button" data-action="quantity-step" data-id="${esc(m.id)}" data-delta="1" aria-label="${esc(m.name)}の数量を増やす">＋</button></div>${dataButton('注文する','order',{id:m.id})}</div></article>`;}).join('')}</div>`;
+  }
+  if(roomTab==='catalog')for(const [id,value] of Object.entries(quantities)){const i=document.getElementById(id);if(i)i.value=value;}
+  if(roomTab==='facilities')host.innerHTML=`<section class="panel facility-panel"><h2>お風呂・共有施設予約</h2>${facilityTable(true)}</section>`;
+  if(roomTab==='meal'){
+    mealDate=pickedDate(mealDate,true);const m=r.mealSchedules[mealDate]||{},st=r.stay;
+    host.innerHTML=!mealDate?'<p class="notice">フロントで滞在日程を確認してください。</p>':`<form id="mealForm" class="panel"><h2>お食事のご希望</h2>${dateControl('mealDate','お食事の日付',mealDate,true)}<p>お食事場所：${r.mealStyle==='room'?'お部屋食':'お食事処（会場食）'}</p><div class="form-grid"><label>夕食の希望時間<input type="time" name="dinner" value="${esc(m.dinner??(mealDate===st.departureDate?'':'18:00'))}" ${mealDate===st.departureDate?'disabled':''}></label><label>朝食の希望時間<input type="time" name="breakfast" value="${esc(m.breakfast??(mealDate===st.arrivalDate?'':'08:00'))}" ${mealDate===st.arrivalDate?'disabled':''}></label></div><p class="field-help">到着日の朝食・出発日の夕食は対象外です。不要な食事は時間を空欄にしてください。</p><label>アレルギー・備考<textarea name="allergy" maxlength="1000">${esc(m.allergy)}</textarea></label><button>希望を送信</button> ${dataButton('この日の希望を取消','clear-meal',{date:mealDate},'secondary')}</form>`;
+  }
+  if(roomTab==='housekeeping'){
+    housekeepingDate=pickedDate(housekeepingDate,true);const h=r.housekeeping[housekeepingDate]||{};
+    host.innerHTML=!housekeepingDate?'<p class="notice">フロントで滞在日程を確認してください。</p>':`<form id="housekeepingForm" class="panel"><h2>清掃・タオルの希望</h2>${dateControl('housekeepingDate','希望日',housekeepingDate,true)}<p>出発日は対象外です。当日の急なご依頼はフロントへご連絡ください。</p><label>清掃<select name="cleaning"><option value="standard">通常の清掃を希望</option><option value="none" ${h.cleaning==='none'?'selected':''}>清掃不要</option></select></label><label>追加タオルの枚数<input name="towels" type="number" min="0" max="20" value="${h.towels||0}" required></label><label>備考<textarea name="note" maxlength="500">${esc(h.note||'')}</textarea></label><button ${housekeepingDate===r.stay.departureDate?'disabled':''}>この日の希望を保存</button> ${dataButton('この日の希望を取消','clear-housekeeping',{date:housekeepingDate},'secondary')}</form>`;
+  }
+  if(roomTab==='chat')host.innerHTML=`<section class="panel"><h2>フロントへメッセージを送る</h2><p>ご相談・ご要望を文字でお知らせください。</p><div class="chat" id="roomChat">${chatHTML(S.chats)}</div><form class="chatForm"><label>メッセージ<input name="message" maxlength="1000" required></label><button>送信</button></form></section>`;
+  if(roomTab==='registry'){const g=r.currentGuest||{};host.innerHTML=`<form id="registryForm" class="panel"><h2>電子宿泊者名簿</h2><p>ご宿泊される方の情報をご記入ください。チェックアウト後も宿の名簿として保管します。</p><div class="form-grid">${[['name','氏名'],['address','住所'],['phone','連絡先'],['occupation','職業'],['nationality','国籍']].map(([k,n])=>`<label>${n}<input name="${k}" value="${esc(g[k])}" maxlength="500" required></label>`).join('')}</div><label><input name="overseasResident" type="checkbox" ${g.overseasResident?'checked':''}> 日本国外に居住しています</label><label>パスポート番号（海外居住者は必須）<input name="passport" maxlength="100" value="${esc(g.passport)}"></label><label>手書きサイン<canvas id="signature" width="900" height="300" aria-label="手書きサイン入力欄"></canvas></label><button type="button" class="secondary" data-action="clear-sign">書き直す</button> <button>名簿とサインを登録</button>${r.currentGuest?'<p class="online">登録済みです。変更する場合はサインを改めてご記入ください。</p>':''}</form>`;setupSignature();}
+  if(roomTab==='guide')host.innerHTML=`<section class="panel"><h2>館内案内</h2><h3>Wi-Fi</h3><p>SSID：${esc(S.guideInfo.wifiSsid)}<br>パスワード：${esc(S.guideInfo.wifiPass)}</p><h3>施設の営業状況</h3><p>${Object.entries(S.facilityStatus).map(([k,v])=>`${{bath:'大浴場',privateBath:'貸切風呂',dining:'お食事処'}[k]}：${{available:'利用可能',unavailable:'利用不可',open:'営業中',closed:'終了'}[v]}`).join('<br>')}</p><h3>利用規則</h3><pre>${esc(S.guideInfo.houseRules)}</pre><h3>宿泊約款</h3><pre>${esc(S.guideInfo.termsOfService)}</pre></section>`;
+  if(roomTab==='terms')host.innerHTML=`<section class="panel"><h2>宿泊約款・利用規則</h2><h3>宿泊約款</h3><pre>${esc(S.guideInfo.termsOfService)}</pre><h3>館内利用規則</h3><pre>${esc(S.guideInfo.houseRules)}</pre></section>`;
+  if(roomTab==='bill')host.innerHTML=`<section class="panel"><h2>ご利用明細</h2>${orderTable(r.orders,false)}<h3 style="margin-top:20px">合計 ${yen(total(r))}</h3><p>宿泊料金など別途精算がある場合はフロントでご確認ください。</p>${dataButton(r.checkoutNotice?'チェックアウト連絡済み':'チェックアウト予定を連絡','checkout-notice',{},'secondary')}</section>`;
+}
+function setupSignature(){hasSignature=false;const c=$('#signature'),ctx=c.getContext('2d');ctx.lineWidth=3;ctx.lineCap='round';ctx.strokeStyle='#152e26';const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];};c.onpointerdown=e=>{signing=true;c.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(...pos(e));};c.onpointermove=e=>{if(!signing)return;ctx.lineTo(...pos(e));ctx.stroke();hasSignature=true;};c.onpointerup=c.onpointercancel=()=>signing=false;}
+function entrance(){title('ようこそ、お越しくださいました');$('#connection').textContent='玄関・駐車場 ご到着受付';$('#app').innerHTML=`<section class="panel narrow center"><div class="mark" style="margin:0 auto 24px" aria-hidden="true">宿</div><h2>ご到着をお知らせください</h2><p>スタッフがお出迎えにまいります。</p><form id="entranceForm"><label>お名前・人数（任意）<input name="party" maxlength="100" placeholder="例：山田様 2名"></label><button class="big-button danger">到着しました</button></form><p id="entranceResult" aria-live="polite"></p></section>`;}
+function askDecision({title,message,confirmLabel='確定する',danger=false}){
+  const dialog=$('#decisionDialog');
+  if(dialog.open)return Promise.resolve(false);
+  dialog.innerHTML=`<form method="dialog"><div class="decision-content"><h2 id="decisionTitle">${esc(title)}</h2><p id="decisionMessage">${esc(message)}</p></div><div class="decision-actions"><button class="secondary" value="cancel" formnovalidate>戻る</button><button value="confirm" data-decision="confirm" class="${danger?'danger':''}">${esc(confirmLabel)}</button></div></form>`;
+  return new Promise(resolve=>{
+    const handleClose=()=>{resolve(dialog.returnValue==='confirm');};
+    dialog.addEventListener('close',handleClose,{once:true});
+    dialog.returnValue='cancel';dialog.showModal();
+    dialog.querySelector('[value=cancel]').focus();
+  });
+}
+async function emit(name,data){checkConnected();return new Promise((resolve,reject)=>socket.timeout(8000).emit(name,data,(err,result)=>err?reject(Error('応答がありません')):result?.error?reject(Error(result.error)):resolve(result)));}
+function checkConnected(){if(!socket?.connected)throw Error('接続を確認してください');}
+async function enableAudio(){audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();if(role==='front'||(role==='room'&&S?.roomMode==='tablet')){try{wakeLock=await navigator.wakeLock?.request('screen');}catch{}}}
+function chime(){if(!audioCtx||audioCtx.state!=='running')return;[660,880,660].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,audioCtx.currentTime+i*.22);g.gain.linearRampToValueAtTime(.18,audioCtx.currentTime+i*.22+.02);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*.22+.4);o.connect(g).connect(audioCtx.destination);o.start(audioCtx.currentTime+i*.22);o.stop(audioCtx.currentTime+i*.22+.45);});}
+function speak(text){if(!('speechSynthesis'in window)||!audioCtx||audioCtx.state!=='running')return;const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';speechSynthesis.speak(u);}
+async function microphone(){if(!window.isSecureContext||!navigator.mediaDevices)throw Error('通話にはHTTPS接続（またはlocalhost）が必要です');await enableAudio();if(!localStream)localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});}
+async function makePeer(){if(peer)return;await microphone();peer=new RTCPeerConnection({iceServers:S.iceServers});for(const t of localStream.getTracks())peer.addTrack(t,localStream);peer.onicecandidate=e=>{if(e.candidate&&currentCall)emit('signal',{id:currentCall.id,signal:{type:'candidate',candidate:e.candidate.toJSON()}}).catch(e=>toast(e.message));};peer.ontrack=e=>{const stream=e.streams[0];audioSource?.disconnect();gain?.disconnect();audioSource=audioCtx.createMediaStreamSource(stream);gain=audioCtx.createGain();gain.gain.value=Number(PagesDemo.preferences.getItem('gain')||1);audioSource.connect(gain).connect(audioCtx.destination);};peer.onconnectionstatechange=()=>{if(peer?.connectionState==='failed'){toast('音声の接続に失敗しました。ネットワークまたはTURN設定をご確認ください。');hangup();}};}
+async function startCall(){toast('内線の入口を確認しました。GitHub Pagesでは実際の呼び出し・音声通話はできません。');}
+async function answerCall(){if(!currentCall)return;try{await microphone();await emit('call-answer',{id:currentCall.id});currentCall.connected=true;await makePeer();callUI();}catch(e){cleanupCall();throw e;}}
+function callUI(){const box=$('#callBox');box.hidden=!currentCall;if(!currentCall)return;box.innerHTML=`<h2>${currentCall.connected?'内線通話中':currentCall.incoming?'内線がかかっています':'呼び出しています'}</h2><p>${esc(callLabel(currentCall.from||currentCall.target))}</p>${currentCall.incoming&&!currentCall.connected?dataButton('応答','answer')+' '+dataButton('辞退','reject',{},'danger'):dataButton('通話・呼び出し終了','hangup',{},'danger')}<label>スピーカー増幅 <span id="gainLabel">${Number(PagesDemo.preferences.getItem('gain')||1).toFixed(1)}倍</span><input id="gainControl" type="range" min="1" max="4" step="0.1" value="${PagesDemo.preferences.getItem('gain')||1}"></label><small>音がひずむ場合は倍率を下げてください。</small>`;}
+function cleanupCall(){peer?.close();peer=null;localStream?.getTracks().forEach(t=>t.stop());localStream=null;audioSource?.disconnect();gain?.disconnect();audioSource=null;gain=null;currentCall=null;candidates=[];$('#callBox').hidden=true;}
+async function hangup(){const id=currentCall?.id;if(id)try{await emit('call-end',{id});}catch(e){toast(e.message);}cleanupCall();}
+async function subscribe(){toast('GitHub Pagesの操作デモではPush通知を登録・送信しません。');}
+
+document.addEventListener('input',e=>{if(e.target.closest('#advanceBookingForm,#advanceFacilityForm'))bookingDirty=true;if(e.target.closest('#stayForm,#advanceBookingForm')){if(e.target.closest('#stayForm'))stayDirty=true;const f=e.target.closest('form'),n=nightsOf({arrivalDate:f.elements.arrivalDate.value,departureDate:f.elements.departureDate.value});$('#stayNights').textContent=Number.isFinite(n)&&n>0?`${n}泊${n+1}日`:'出発日は到着日より後にしてください';}if(e.target.closest('.settings-main form'))markSettingsDirty();const row=e.target.closest('.facility-editor');if(row && ['slotDurationMins','maxSlotsPerStay'].includes(e.target.dataset.field))row.querySelector('output').textContent=Number(row.querySelector('[data-field=slotDurationMins]').value)*Number(row.querySelector('[data-field=maxSlotsPerStay]').value);if(e.target.id==='gainControl'){const v=Number(e.target.value);PagesDemo.preferences.setItem('gain',v);if(gain)gain.gain.value=v;$('#gainLabel').textContent=`${v.toFixed(1)}倍`;}});
+document.addEventListener('change',e=>{if(e.target.id==='guestSection'){openGuestSection(e.target.value);return;}if(e.target.closest('#advanceBookingForm,#advanceFacilityForm'))bookingDirty=true;if(e.target.id==='bookingStatusFilter'){bookingStatusFilter=e.target.value;renderBookings(true);}if(e.target.closest('#advanceFacilityForm')&&['facilityId','date'].includes(e.target.name))updateAdvanceSlots(e.target.name==='date'?$('#advanceFacilityForm [name=slotIndex]').value:'');if(e.target.id==='facilityFilter'){selectedFacility=e.target.value;renderRoom(true);}if(e.target.id==='facilityDate'){facilityDate=e.target.value;role==='room'?renderRoom(true):renderAdmin(true);}if(e.target.id==='mealDate'){mealDate=e.target.value;renderRoom(true);}if(e.target.id==='housekeepingDate'){housekeepingDate=e.target.value;renderRoom(true);}if(e.target.id==='frontMealDate'){mealDate=e.target.value;renderAdmin(true);}if(e.target.closest('.settings-main form'))markSettingsDirty();if(e.target.id==='categoryFilter'){filter=e.target.value;renderRoom(true);}});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-action]');if(!b)return;const d=b.dataset,a=d.action;
+ try{
+  if(a==='reload')return location.reload();if(a==='close'&&stayDirty){if(!confirm('保存していない滞在日程の変更を破棄しますか？'))return;stayDirty=false;}
+  if(a==='close')return $('#modal').close();
+  if(a==='ops-layout'){navigateFront('operations',d.layout==='monitor'?'rooms':tab,true,d.layout==='desk');return;}
+  if(a==='front-view'){navigateFront(d.view);return;}
+  if(a==='admin-tab'){navigateFront('operations',d.tab);return;}
+  if(a==='settings-section'){navigateFront('settings',d.tab);return;}
+  if(a==='detail-tab'){detailTab(d.tab);return;}
+  if(a==='add-master-row'){document.querySelector('.master-rows').insertAdjacentHTML('beforeend',masterRow(d.kind,d.kind==='menuItems'?{price:0}:d.kind==='pickupLocations'?{minutes:10}:{}));markSettingsDirty();document.querySelector('.master-rows .master-row:last-child input')?.focus();return;}
+  if(a==='remove-master-row'){if(!confirm('この項目を削除しますか？保存すると変更が反映されます。'))return;b.closest('.master-row').remove();markSettingsDirty();return;}
+  if(a==='generate-slots'){const row=b.closest('.master-row');const field=row.querySelector('[data-field=slots]');if(field.value && !confirm('入力中の時間枠を作り直しますか？予約中の枠は変更できません。'))return;field.value=makeSlots(row.querySelector('[data-slot=start]').value,row.querySelector('[data-slot=end]').value,Number(row.querySelector('[data-field=slotDurationMins]').value)).map(x=>x.time).join('\n');markSettingsDirty();return;}
+  if(a==='room-tab'||a==='guest-open'){openGuestSection(d.tab);return;}
+  if(a==='guest-home'){openGuestSection('home');return;}
+  if(a==='room-detail'){roomDetail(d.room);return;}
+  if(a.startsWith('advance-')){await advanceClick(a,d);return;}
+  if(a==='enable-audio'){await enableAudio();chime();toast('音声を有効にしました');return;}
+  if(a==='sound'){sound=!sound;PagesDemo.preferences.setItem('sound',sound?'on':'off');if(sound)await enableAudio();headerTools();if(role==='front')renderLane();return;}
+  if(a==='pause'){const next=!paused;await emit('availability',{paused:next,endpoint:pushEndpoint});paused=next;PagesDemo.preferences.setItem(`paused:${role}`,String(paused?'on':'off'));headerTools();if(role==='front')renderLane();return;}
+  if(a==='push'){await subscribe();return;}
+  if(a==='logout'){await api('/api/logout',{});revoke();return;}
+  if(a==='call'){await startCall(d.target);return;}
+  if(a==='answer'){await answerCall();return;}
+  if(a==='hangup'){await hangup();return;}
+  if(a==='reject'){await emit('call-reject',{id:currentCall.id});cleanupCall();return;}
+  if(a==='clear-sign'){$('#signature').getContext('2d').clearRect(0,0,900,300);hasSignature=false;return;}
+  if(a==='quantity-step'){const input=document.getElementById(`qty_${d.id}`);input.value=Math.min(20,Math.max(1,(Number(input.value)||1)+Number(d.delta)));return;}
+  b.disabled=true;
+  if(a==='checkin'||a==='edit-stay'){openStayEditor(d.room);return;}
+  if(a==='code'){const x=await action('access-code',{roomId:d.room});$('#accessCode').hidden=false;$('#accessCode').textContent=`利用コード：${x.accessCode}（この滞在専用）`;}
+  if(a==='checkout'){if(!await askDecision({title:`${d.room}号室のチェックアウト`,message:'精算内容をご確認ください。チェックアウトすると客室の全端末が利用終了になり、名簿と明細が保管されます。',confirmLabel:'チェックアウトを確定',danger:true}))return;await action('checkout',{roomId:d.room});$('#modal').close();toast('チェックアウト完了・全端末を失効しました');}
+  if(a==='resolve')await action('resolve',{kind:d.kind,id:d.id});
+  if(a==='serve')await action('serve',{roomId:d.room,id:d.id});
+  if(a==='comp'){await action('comp',{roomId:d.room,id:d.id});S=await api('/api/state');roomDetail(d.room);toast('履歴を残して0円に変更しました');}
+  if(a==='order'){const qty=Number(document.getElementById(`qty_${d.id}`).value);if(!Number.isInteger(qty)||qty<1||qty>20)throw Error('数量は1〜20で入力してください');const menu=S.menuItems.find(m=>m.id===d.id);if(!await askDecision({title:'ご注文の確認',message:`${menu.name} × ${qty}点\nフロントへご注文をお届けします。無料枠を超えた分は通常料金となります。`,confirmLabel:'注文を確定する'}))return;await action('order',{menuId:d.id,qty});toast('注文をフロントへお届けしました');}
+  if(['front-clear-meal','front-clear-housekeeping','front-cancel-reservation'].includes(a)){if(stayDirty)throw Error('先に滞在日程を保存、または編集を終了してください');if(!await askDecision({title:'登録済み予定の取消',message:'選択した予定を取り消します。施設予約の場合、利用料も明細から取り消します。',confirmLabel:'予定を取り消す',danger:true}))return;await action(a==='front-clear-meal'?'meal-clear':a==='front-clear-housekeeping'?'housekeeping-clear':a,{date:d.date,roomId:d.room,id:d.id});S=await api('/api/state');openStayEditor(d.room);return;}
+  if(a==='cancel-undated'){if(await askDecision({title:'旧施設予約の取消',message:'対応する利用料も明細から取り消します。',confirmLabel:'予約を取消',danger:true}))await action('reservation-date',{id:d.id,cancel:true});return;}
+  if(a==='clear-meal'){if(!await askDecision({title:'食事希望の取消',message:`${d.date}の食事希望を取り消します。`,confirmLabel:'希望を取り消す',danger:true}))return;await action('meal-clear',{date:d.date});renderRoom(true);return;}
+  if(a==='clear-housekeeping'){if(!await askDecision({title:'清掃・タオル希望の取消',message:`${d.date}の希望を取り消します。`,confirmLabel:'希望を取り消す',danger:true}))return;await action('housekeeping-clear',{date:d.date});renderRoom(true);return;}
+  if(a==='reserve'||a==='cancel-reservation'){const facility=S.sharedFacilities.find(f=>f.id===d.facility);const slot=facility.slots[Number(d.slot)];if(!await askDecision({title:a==='reserve'?'施設予約の確認':'予約のお取消し',message:`${facility.name}\n${d.date} ${slot.time}${a==='reserve'?`\n利用料金 ${yen(facility.price)}`:'\nこちらの予約を取り消します。'}`,confirmLabel:a==='reserve'?'この時間を予約する':'予約を取り消す',danger:a!=='reserve'}))return;await action(a,{facilityId:d.facility,slotIndex:Number(d.slot),date:d.date});toast(a==='reserve'?'予約しました':'予約を取り消しました');}
+
+  if(a==='checkout-notice'){await action('checkout-notice');toast('チェックアウト予定を連絡しました');}
+  if(a==='arrival'){await action('arrival',{source:d.source,party:$('#boardForm input[name=party]').value});toast('即時お出迎えを連絡しました');}
+ }catch(e){toast(e.message);}finally{b.disabled=false;}
+});
+document.addEventListener('submit',async e=>{
+ const f=e.target;if(f.id==='loginForm'||f.closest('#decisionDialog'))return;e.preventDefault();const data=new FormData(f);const values=Object.fromEntries(data);const submit=f.querySelector('button[type=submit],button:not([type])');if(submit)submit.disabled=true;
+ try{
+  if(['advanceBookingForm','advanceFacilityForm','advanceCheckinForm'].includes(f.id)){await submitAdvance(f,values);return;}
+  if(f.id==='entranceForm'){await api('/api/entrance',{party:values.party});$('#entranceResult').textContent='ご到着をお知らせしました。こちらでお待ちください。';f.hidden=true;return;}
+  if(f.id==='boardForm')await action('boarded',values);
+  if(f.id==='mealForm')await action('meal',{...values,dinner:values.dinner||'',breakfast:values.breakfast||''});
+  if(f.id==='housekeepingForm')await action('housekeeping',{...values,towels:Number(values.towels)});
+  if(f.id==='legacyMealForm')await action('meal',{...values,roomId:f.dataset.room,dinner:values.dinner||'',breakfast:values.breakfast||'',confirmUndated:data.has('confirmed')});
+  if(f.classList.contains('reservationDateForm'))await action('reservation-date',{id:f.dataset.id,date:values.date});
+  if(f.id==='stayForm'){const type=f.dataset.active==='true'?'stay-update':'checkin';const x=await action(type,{roomId:f.dataset.room,stay:{...values,guestCount:Number(values.guestCount)}});stayDirty=false;S=await api('/api/state');render(false);if(type==='checkin'){roomDetail(f.dataset.room);$('#accessCode').hidden=false;$('#accessCode').textContent=`利用コード：${x.accessCode}`;}else{openStayEditor(f.dataset.room);toast('滞在日程を保存しました');}return;}
+  if(f.id==='registryForm'){if(!hasSignature)throw Error('手書きサインをご記入ください');await action('registry',{guest:{...values,overseasResident:data.has('overseasResident'),signature:$('#signature').toDataURL('image/png')}});}
+  if(f.classList.contains('chatForm')){await action('chat',{roomId:f.dataset.room,message:values.message});f.reset();if(role==='front'){S=await api('/api/state');$('#frontChat').innerHTML=chatHTML(S.chats[f.dataset.room]||[]);}}
+  if(f.id==='perksForm'){await action('room-settings',{roomId:f.dataset.room,mealStyle:values.mealStyle,vipPerks:{label:values.label,freeCategories:data.getAll('category'),freeMenuIds:data.getAll('menu'),freeDrinkQuota:Number(values.quota)}});}
+  if(['settingsForm','guideForm','facilityStatusForm'].includes(f.id)){await action('settings',{roomMode:f.id==='settingsForm'?values.roomMode:S.roomMode,defaultMealStyle:f.id==='settingsForm'?values.mealStyle:S.defaultMealStyle,pin:f.id==='settingsForm'?values.pin:'',guideInfo:f.id==='guideForm'?Object.fromEntries(['wifiSsid','wifiPass','houseRules','termsOfService'].map(k=>[k,values[k]])):S.guideInfo,facilityStatus:f.id==='facilityStatusForm'?Object.fromEntries(['bath','privateBath','dining'].map(k=>[k,values[`status_${k}`]])):S.facilityStatus});if(f.id==='settingsForm')f.elements.pin.value='';markSettingsSaved();}
+  if(f.classList.contains('masterForm')){const items=collectMaster(f);await action('masters',{kind:f.dataset.kind,items});f.querySelector('.master-toolbar p').textContent=`${items.length}件登録`;markSettingsSaved();}
+  toast('送信・保存しました');
+ }catch(e){toast(e.message);}finally{if(submit)submit.disabled=false;}
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S){heartbeat();if(audioCtx?.state==='running'&&(role==='front'||S.roomMode==='tablet'))navigator.wakeLock?.request('screen').then(w=>wakeLock=w).catch(()=>{});}});
+$('#modal').addEventListener('cancel',e=>{if(stayDirty&&!confirm('保存していない滞在日程の変更を破棄しますか？'))e.preventDefault();else stayDirty=false;});
+window.addEventListener('beforeunload',e=>{if(stayDirty){e.preventDefault();e.returnValue='';}});
+window.addEventListener('online',()=>toast('ネットワークに再接続しました'));
+window.addEventListener('offline',()=>toast('オフラインです。注文・通話は接続回復後にご利用ください。'));
+(async()=>{const config=await api('/api/config');if(config.sample){const banner=document.createElement('div');banner.className='sample-banner';banner.innerHTML=`<strong>操作デモ</strong><span>ブラウザ内のみ保存・実際の内線／Pushなし</span><a href="/ryokan-system-demo/${['room','entrance'].includes(role)?'guest/':'staff/'}">${['room','entrance'].includes(role)?'お客様用':'スタッフ用'}サンプル一覧</a>`;document.body.prepend(banner);}if(role==='entrance'){entrance();return;}if((role==='room'&&roomToken)||(role!=='room'&&session)){try{await enter();return;}catch(e){if(role==='room'){roomToken=null;PagesDemo.preferences.removeItem(`room:${roomId}`);}else{session=null;PagesDemo.session.removeItem(`staff:${role}`);}}}loginScreen(config);})().catch(e=>toast(e.message));
+</script>
+</body>
+</html>
