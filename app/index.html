@@ -485,11 +485,12 @@ body[data-role=driver] .driver-shell .big-button{min-height:56px;font-size:16px}
 
 #audioDialog{width:min(620px,calc(100vw - 32px));border-radius:12px;padding:24px;color:#1C1917}
 #audioDialog h2{font-size:24px;font-weight:500}#audioDialog p{font-size:14px}#audioDialog fieldset{border:0;padding:0;margin:20px 0}#audioDialog legend{font-size:16px;font-weight:500;margin-bottom:8px}.audio-option{padding:12px 0;border-bottom:1px solid #E7E5E4;margin:0}.audio-option span{display:flex;align-items:center;gap:8px;min-height:32px}.audio-option small{font-size:13px;line-height:1.8;margin-left:25px}#audioDialog .toolbar{justify-content:flex-end;gap:12px;margin-top:24px}#audioDialog input[type=range]{padding:12px 0}#audioDialog output{font-variant-numeric:tabular-nums;margin-left:12px}#callQuality{font-size:14px;margin:16px 0 0}#callMetrics{font-size:13px;line-height:1.8;font-variant-numeric:tabular-nums}#callBox details summary{font-size:14px;min-height:48px}#callBox{max-height:calc(100dvh - 32px);overflow-y:auto}
+#deviceReadiness{margin:16px 24px 0;padding:16px 24px;border:1px solid #CBD5E1;border-left:4px solid #64748B;border-radius:8px;background:#FFF;display:flex;align-items:center;justify-content:space-between;gap:16px}#deviceReadiness[hidden]{display:none}#deviceReadiness p{font-size:13px;margin:6px 0 0;color:#57534E}#deviceReadiness button{flex-shrink:0}#deviceDialog{width:min(650px,calc(100vw - 32px));padding:24px;border-radius:12px;color:#1C1917;max-height:calc(100dvh - 32px);overflow-y:auto}#deviceDialog h2{font-size:24px;font-weight:500}#deviceDialog p{font-size:14px}#deviceDialog .toolbar{justify-content:flex-end;position:sticky;bottom:-24px;background:#FFF;margin:0 -24px -24px;padding:16px 24px;border-top:1px solid #E7E5E4}.device-check{border-bottom:1px solid #E7E5E4;padding:20px 0;display:flex;align-items:center;justify-content:space-between;gap:16px}.device-check p{margin:8px 0}.device-check small{font-size:13px;line-height:1.8;color:#57534E}.device-check button{flex-shrink:0}#deviceSetupResult{color:#1E3F32}@media(max-width:650px){#deviceReadiness{margin:12px 16px 0;padding:16px;align-items:stretch;flex-direction:column}.device-check{align-items:stretch;flex-direction:column}}
 </style>
 </head>
 <body>
 <header id="header"><div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M4 21V3h16v18M8 7h2m4 0h2M8 11h2m4 0h2M9 21v-6h6v6M2 21h20"/></svg></div><div><h1 id="heading">旅館業務システム</h1><div id="connection" class="statusline">接続を準備しています</div></div></div><div id="headerTools" class="toolbar"></div></header>
-<main id="app"></main><div id="callBox" hidden class="call-box"></div><div id="toast" hidden role="status"></div><dialog id="audioDialog" aria-label="この端末の音声設定"></dialog><dialog id="modal"></dialog><dialog id="decisionDialog" aria-labelledby="decisionTitle" aria-describedby="decisionMessage"></dialog>
+<aside id="deviceReadiness" hidden aria-label="端末の準備状況"></aside><main id="app"></main><div id="callBox" hidden class="call-box"></div><div id="toast" hidden role="status"></div><dialog id="deviceDialog" aria-labelledby="deviceTitle"></dialog><dialog id="audioDialog" aria-label="この端末の音声設定"></dialog><dialog id="modal"></dialog><dialog id="decisionDialog" aria-labelledby="decisionTitle" aria-describedby="decisionMessage"></dialog>
 <footer>旅館業務システム</footer>
 <script src="/ryokan-system-demo/assets/demo-engine.js"></script><script src="/ryokan-system-demo/assets/demo-runtime.js"></script>
 <script>
@@ -518,6 +519,29 @@ let renderedMode, blocked = false;
 const audioDefaults={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
 let microphoneRequest=null,audioCaptureRevision=0,callStarting=false,outputGuard=null,audioStatsTimer=null,audioStatsPrevious=null;
 let audioDiagnostics={};
+let devicePreparing=false,micChecked=false,micPermission='prompt',micPermissionStatus;
+function deviceStatus(){
+ const notificationSupported='Notification'in window&&'PushManager'in window&&'serviceWorker'in navigator;
+ const permission=notificationSupported?Notification.permission:'unsupported';
+ return {playback:audioCtx?.state==='running',microphone:micChecked?'使用確認済':micPermission==='granted'?'許可済・使用未確認':micPermission==='denied'?'拒否されています':'許可・使用を確認',notification:permission==='unsupported'?'この環境は非対応':permission==='denied'?'拒否されています':permission==='granted'&&pushEndpoint?'登録済':permission==='granted'?'許可済・登録が必要':'許可・登録が必要',permission};
+}
+function updateDeviceReadiness(){
+ const status=deviceStatus(),banner=$('#deviceReadiness');banner.hidden=!S||blocked||role==='room'||status.playback&&micChecked&&status.permission==='granted'&&Boolean(pushEndpoint);
+ if(!banner.hidden)banner.innerHTML=`<div><strong>この端末の通話・通知を準備</strong><p>音声再生：${status.playback?'有効':'操作が必要'} ／ マイク：${status.microphone} ／ 通知：${status.notification}</p></div>${dataButton('端末の準備を確認','device-setup',{},'secondary')}`;
+ if($('#deviceDialog').open)renderDeviceStatus();
+}
+async function checkDevicePermissions(){
+ if(navigator.permissions?.query)try{micPermissionStatus=await navigator.permissions.query({name:'microphone'});micPermission=micPermissionStatus.state;micPermissionStatus.onchange=()=>{micPermission=micPermissionStatus.state;if(micPermission!=='granted')micChecked=false;updateDeviceReadiness();};}catch(error){console.info('マイク許可の事前照会は非対応',error.name);}
+ updateDeviceReadiness();
+}
+function renderDeviceStatus(){
+ const status=deviceStatus(),busy=Boolean(devicePreparing||currentCall||callStarting||microphoneRequest);
+ $('#deviceChecks').innerHTML=`<div class="device-check"><div><strong>1. 音声再生・マイク</strong><p>再生：${status.playback?'有効':'操作が必要'} ／ マイク：${status.microphone}</p><small>チャイムを鳴らし、マイクを短時間確認して停止します。録音・通話先への送信は行いません。</small></div><button type="button" data-action="prepare-voice" ${busy?'disabled':''}>${devicePreparing?'確認しています…':'音声・マイクを準備'}</button></div><div class="device-check"><div><strong>2. 画面を閉じたときの通知</strong><p>${status.notification}</p><small>拒否した場合は、ブラウザ・OSのサイト設定で許可してください。</small></div><button type="button" class="secondary" data-action="push" ${['denied','unsupported'].includes(status.permission)||status.permission==='granted'&&pushEndpoint?'disabled':''}>通知を許可・登録</button></div><div class="device-check"><div><strong>通知音・読み上げ</strong><p>${sound?'ON（標準設定）':'OFF（この端末で変更済み）'}</p></div>${dataButton(sound?'通知音をOFFにする':'通知音をONにする','sound',{},'secondary')}</div>`;
+}
+function openDeviceSetup(){
+ const dialog=$('#deviceDialog');dialog.innerHTML=`<h2 id="deviceTitle">この端末の準備</h2><p>音声処理は標準でONです。マイクと通知は、この端末で許可する必要があります。</p><div id="deviceChecks"></div><p id="deviceSetupResult" role="status"></p><p class="field-help">PWAのインストールはブラウザのメニューから行ってください。iPhoneの通知はホーム画面に追加して起動する必要があります。端末の消音・音量・省電力設定も確認してください。通知の受信はOSや通信状況により異なります。</p><p class="field-help">マイクの使用確認だけでは、相手への聞こえ方は確認できません。設置後に別端末との試験通話を行ってください。</p><div class="toolbar">${dataButton('閉じる','close-device',{},'secondary')}</div>`;dialog.showModal();renderDeviceStatus();void checkDevicePermissions();
+}
+async function prepareDeviceVoice(){toast('GitHub Pagesではマイクの許可・使用確認は行いません。本体サーバーで確認してください。');}
 function audioPreferences(){let stored={};try{stored=JSON.parse(PagesDemo.preferences.getItem('audioPreferences:v1')||'{}');}catch(error){console.warn('音声設定を標準値で読み込みます',error.message);}return Object.fromEntries(Object.keys(audioDefaults).map(k=>[k,typeof stored?.[k]==='boolean'?stored[k]:audioDefaults[k]]));}
 function audioGainValue(value=PagesDemo.preferences.getItem('gain')){const n=Number(value??1);return Number.isFinite(n)?Math.min(4,Math.max(1,n)):1;}
 function microphoneConstraints(){const supported=navigator.mediaDevices.getSupportedConstraints(),values=audioPreferences(),audio={};for(const [k,v] of Object.entries(values))if(supported[k])audio[k]={ideal:v};if(supported.channelCount)audio.channelCount={ideal:1};if(supported.sampleRate)audio.sampleRate={ideal:48000};if(supported.latency)audio.latency={ideal:0.02};return {audio:Object.keys(audio).length?audio:true,video:false};}
@@ -545,7 +569,7 @@ function revoke() {
   blocked = true; stayDirty=false; bookingDirty=false; S = null; socket?.disconnect(); cleanupCall();
   if(role==='room') { PagesDemo.preferences.removeItem(`room:${roomId}`); roomToken = null; }
   else { PagesDemo.session.removeItem(`staff:${role}`); session=null; }
-  $('#headerTools').innerHTML=''; $('#header').classList.remove('warning'); $('#decisionDialog').close('cancel'); $('#modal').close(); $('#audioDialog').close();
+  $('#headerTools').innerHTML=''; $('#header').classList.remove('warning'); $('#decisionDialog').close('cancel'); $('#modal').close(); $('#audioDialog').close(); $('#deviceDialog').close(); updateDeviceReadiness();
   $('#app').innerHTML='<section class="narrow panel center"><h2>ご利用を終了しました</h2><p>チェックアウト、または認証の有効期限切れです。フロントへお問い合わせください。</p><button data-action="reload">認証画面へ戻る</button></section>';
 }
 function loginScreen(config) {
@@ -553,10 +577,10 @@ function loginScreen(config) {
   $('#connection').textContent='認証待ち';
   const isRoom = role==='room';
   $('#app').innerHTML=`<section class="panel narrow"><span class="tag">${isRoom?(config.roomMode==='tablet'?'客室タブレット':'客室QRサービス'):'スタッフ専用'}</span><h2 style="margin-top:18px">${isRoom?'客室サービスをはじめる':'スタッフ認証'}</h2><p class="muted">${isRoom?'フロントからお渡しした、この滞在専用の利用コードを入力してください。':'4桁のスタッフPINを入力してください。'}</p><form id="loginForm"><label>${isRoom?'利用コード':'PIN'}<input name="secret" autocomplete="off" type="${isRoom?'text':'password'}" ${isRoom?'maxlength="10"':'inputmode="numeric" pattern="[0-9]{4}" maxlength="4"'} required></label><button class="big-button">${isRoom?'利用を開始':'ログイン'}</button></form>${isRoom?'<p class="muted">注文・予約・チャット・フロントへの通話をご利用いただけます。</p>':''}</section>`;
-  bind('loginForm','submit',async e=>{ e.preventDefault(); const secret=new FormData(e.target).get('secret').trim(); try { if(isRoom){ const x=await api('/api/room-auth',{roomId,code:secret.toUpperCase()}); roomToken=x.token; PagesDemo.preferences.setItem(`room:${roomId}`,roomToken); } else { const x=await api('/api/login',{role,pin:secret}); session=x.session; PagesDemo.session.setItem(`staff:${role}`,session); } await enter(); }catch(e){toast(e.message);} });
+  bind('loginForm','submit',async e=>{ e.preventDefault(); void enableAudio().catch(error=>console.info('音声再生の準備が必要です',error.name)); const secret=new FormData(e.target).get('secret').trim(); try { if(isRoom){ const x=await api('/api/room-auth',{roomId,code:secret.toUpperCase()}); roomToken=x.token; PagesDemo.preferences.setItem(`room:${roomId}`,roomToken); } else { const x=await api('/api/login',{role,pin:secret}); session=x.session; PagesDemo.session.setItem(`staff:${role}`,session); } await enter(); }catch(e){toast(e.message);} });
 }
 async function enter() {
-  blocked=false; S=await api('/api/state'); renderedMode=S.roomMode; render(true);
+  blocked=false; S=await api('/api/state'); renderedMode=S.roomMode; render(true); void checkDevicePermissions();
   socket?.disconnect(); socket=PagesDemo.connect({auth:role==='room'?{roomId,token:roomToken}:{session,paused}});
   socket.on('state',data=>{ S=data; render(false); });
   socket.on('connect',()=>{ $('#connection').textContent='ブラウザ内の操作デモ'; heartbeat(); if(paused) socket.emit('availability',{paused,endpoint:pushEndpoint}); });
@@ -564,7 +588,7 @@ async function enter() {
   socket.on('connect_error',e=>{ $('#connection').textContent='接続できません'; if(/認証|ログイン/.test(e.message))revoke(); });
   socket.on('revoked',revoke);
   socket.on('notice',n=>{toast(`${n.title}：${n.body}`);if(sound){chime();speak(`${n.title}。${n.body}`);}});
-  socket.on('incoming-call',c=>{ if(currentCall||callStarting) { socket.emit('call-reject',{id:c.id}); return; } currentCall={...c,incoming:true}; callUI(); if(sound){chime();speak('内線の着信です');} });
+  socket.on('incoming-call',c=>{ if(currentCall||callStarting||devicePreparing) { socket.emit('call-reject',{id:c.id}); return; } currentCall={...c,incoming:true}; callUI(); if(sound){chime();speak('内線の着信です');} });
   socket.on('call-accepted',async c=>{if(currentCall?.id!==c.id)return;try {currentCall.accepted=true;await makePeer();await peer.setLocalDescription(await peer.createOffer());await emit('signal',{id:c.id,signal:{type:'offer',sdp:peer.localDescription.sdp}});callUI();}catch(e){toast(e.message);hangup();}});
   socket.on('signal',async b=>{if(currentCall?.id!==b.id)return;try{const s=b.signal;if(s.type==='candidate'){if(peer?.remoteDescription)await peer.addIceCandidate(s.candidate);else candidates.push(s.candidate);}else{if(!peer)await makePeer();await peer.setRemoteDescription({type:s.type,sdp:s.sdp});for(const c of candidates)await peer.addIceCandidate(c);candidates=[];if(s.type==='offer'){await peer.setLocalDescription(await peer.createAnswer());await emit('signal',{id:b.id,signal:{type:'answer',sdp:peer.localDescription.sdp}});}}}catch(e){toast(`通話接続エラー: ${e.message}`);hangup();}});
   socket.on('call-ended',b=>{if(currentCall?.id===b.id){cleanupCall();toast(b.reason==='answered-elsewhere'?'別のスタッフが応答しました':'通話・呼び出しを終了しました');}});
@@ -579,7 +603,7 @@ function icon(name){
 }
 function headerTools() {
   $('#headerTools').className='header-tools';
-  $('#headerTools').innerHTML=`${role==='front'?'<button id="alertCount" data-action="ops-layout" data-layout="monitor" aria-label="対応待ちの業務を見る"></button>':''}${role!=='room'?dataButton(paused?'休憩中':'受付中','pause',{},paused?'danger small':'secondary small'):''}<details id="deviceMenu"><summary>${icon('device')}この端末</summary><div class="device-options"><h3>この端末の設定</h3><p class="muted">音声・通知は端末ごとに設定します。</p>${dataButton('音声を有効化','enable-audio',{},'secondary')}${dataButton('音声の設定','audio-settings',{},'secondary')}${dataButton(`通知音 ${sound?'ON':'OFF'}`,'sound',{},'secondary')}${dataButton('通知を許可','push',{},'secondary')}${role!=='room'?dataButton('ログアウト','logout',{},'secondary'):''}</div></details>`;
+  $('#headerTools').innerHTML=`${role==='front'?'<button id="alertCount" data-action="ops-layout" data-layout="monitor" aria-label="対応待ちの業務を見る"></button>':''}${role!=='room'?dataButton(paused?'休憩中':'受付中','pause',{},paused?'danger small':'secondary small'):''}<details id="deviceMenu"><summary>${icon('device')}この端末</summary><div class="device-options"><h3>この端末の設定</h3><p class="muted">音声・通知は端末ごとに設定します。</p>${dataButton('通話・通知の準備','device-setup',{},'secondary')}${dataButton('音声を有効化','enable-audio',{},'secondary')}${dataButton('音声の設定','audio-settings',{},'secondary')}${dataButton(`通知音 ${sound?'ON':'OFF'}`,'sound',{},'secondary')}${dataButton('通知を許可','push',{},'secondary')}${role!=='room'?dataButton('ログアウト','logout',{},'secondary'):''}</div></details>`;
 }
 function navigateFront(view, section, push=true, layout=null){
   const nextView=view==='settings'?'settings':'operations';
@@ -828,7 +852,7 @@ function askDecision({title,message,confirmLabel='確定する',danger=false}){
 }
 async function emit(name,data){checkConnected();return new Promise((resolve,reject)=>socket.timeout(8000).emit(name,data,(err,result)=>err?reject(Error('応答がありません')):result?.error?reject(Error(result.error)):resolve(result)));}
 function checkConnected(){if(!socket?.connected)throw Error('接続を確認してください');}
-async function enableAudio(){if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.addEventListener('statechange',()=>{if(peer)updateVoiceConnected(peer);});}await audioCtx.resume();if(peer)updateVoiceConnected(peer);if(role==='front'||(role==='room'&&S?.roomMode==='tablet')){try{wakeLock=await navigator.wakeLock?.request('screen');}catch{}}}
+async function enableAudio(){if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.addEventListener('statechange',()=>{if(peer)updateVoiceConnected(peer);updateDeviceReadiness();});}await audioCtx.resume();if(peer)updateVoiceConnected(peer);updateDeviceReadiness();if(role==='front'||(role==='room'&&S?.roomMode==='tablet')){try{wakeLock=await navigator.wakeLock?.request('screen');}catch{}}}
 function chime(){if(!audioCtx||audioCtx.state!=='running')return;[660,880,660].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,audioCtx.currentTime+i*.22);g.gain.linearRampToValueAtTime(.18,audioCtx.currentTime+i*.22+.02);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*.22+.4);o.connect(g).connect(audioCtx.destination);o.start(audioCtx.currentTime+i*.22);o.stop(audioCtx.currentTime+i*.22+.45);});}
 function speak(text){if(!('speechSynthesis'in window)||!audioCtx||audioCtx.state!=='running')return;const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';speechSynthesis.speak(u);}
 async function microphone(){
@@ -836,7 +860,7 @@ async function microphone(){
  await enableAudio();if(localStream?.getAudioTracks().some(t=>t.readyState==='live'))return;
  if(microphoneRequest)return microphoneRequest;
  const revision=audioCaptureRevision,constraints=microphoneConstraints();audioDiagnostics={requested:constraints.audio};
- const request=navigator.mediaDevices.getUserMedia(constraints).then(stream=>{if(revision!==audioCaptureRevision||blocked){stream.getTracks().forEach(t=>t.stop());throw Error('音声の準備を終了しました。もう一度発信してください');}localStream=stream;audioDiagnostics.capture=stream.getAudioTracks()[0]?.getSettings()||{};return stream;}).catch(error=>{const messages={NotAllowedError:'マイクの使用が許可されていません。ブラウザのマイク設定をご確認ください。',NotFoundError:'マイクが見つかりません。端末の接続をご確認ください。',NotReadableError:'マイクを使用できません。他のアプリの使用状況をご確認ください。'};throw messages[error.name]?Error(messages[error.name]):error;}).finally(()=>{if(microphoneRequest===request)microphoneRequest=null;});
+ const request=navigator.mediaDevices.getUserMedia(constraints).then(stream=>{if(revision!==audioCaptureRevision||blocked){stream.getTracks().forEach(t=>t.stop());throw Error('音声の準備を終了しました。もう一度発信してください');}localStream=stream;audioDiagnostics.capture=stream.getAudioTracks()[0]?.getSettings()||{};micChecked=true;micPermission='granted';updateDeviceReadiness();return stream;}).catch(error=>{micChecked=false;if(error.name==='NotAllowedError')micPermission='denied';updateDeviceReadiness();const messages={NotAllowedError:'マイクの使用が許可されていません。ブラウザのマイク設定をご確認ください。',NotFoundError:'マイクが見つかりません。端末の接続をご確認ください。',NotReadableError:'マイクを使用できません。他のアプリの使用状況をご確認ください。'};throw messages[error.name]?Error(messages[error.name]):error;}).finally(()=>{if(microphoneRequest===request)microphoneRequest=null;});
  microphoneRequest=request;return request;
 }
 async function makePeer(){
@@ -859,7 +883,7 @@ document.addEventListener('change',e=>{if(e.target.id==='guestSection'){openGues
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');if(!b)return;const d=b.dataset,a=d.action;
  try{
-  if(a==='audio-settings'){openAudioSettings();return;}if(a==='close-audio'){$('#audioDialog').close();return;}if(a==='audio-defaults'){const form=$('#audioSettingsForm');for(const key of Object.keys(audioDefaults))form.elements[key].checked=true;form.elements.gain.value=1;$('#audioSettingsGainLabel').textContent='1.0倍';return;}if(a==='reload')return location.reload();if(a==='close'&&stayDirty){if(!confirm('保存していない滞在日程の変更を破棄しますか？'))return;stayDirty=false;}
+  if(a==='device-setup'){openDeviceSetup();return;}if(a==='close-device'){$('#deviceDialog').close();return;}if(a==='prepare-voice'){await prepareDeviceVoice();return;}if(a==='audio-settings'){openAudioSettings();return;}if(a==='close-audio'){$('#audioDialog').close();return;}if(a==='audio-defaults'){const form=$('#audioSettingsForm');for(const key of Object.keys(audioDefaults))form.elements[key].checked=true;form.elements.gain.value=1;$('#audioSettingsGainLabel').textContent='1.0倍';return;}if(a==='reload')return location.reload();if(a==='close'&&stayDirty){if(!confirm('保存していない滞在日程の変更を破棄しますか？'))return;stayDirty=false;}
   if(a==='close')return $('#modal').close();
   if(a==='ops-layout'){navigateFront('operations',d.layout==='monitor'?'rooms':tab,true,d.layout==='desk');return;}
   if(a==='front-view'){navigateFront(d.view);return;}
@@ -874,7 +898,7 @@ document.addEventListener('click',async e=>{
   if(a==='room-detail'){roomDetail(d.room);return;}
   if(a.startsWith('advance-')){await advanceClick(a,d);return;}
   if(a==='enable-audio'){await enableAudio();chime();toast('音声を有効にしました');return;}
-  if(a==='sound'){sound=!sound;PagesDemo.preferences.setItem('sound',sound?'on':'off');if(sound)await enableAudio();headerTools();if(role==='front')renderLane();return;}
+  if(a==='sound'){sound=!sound;PagesDemo.preferences.setItem('sound',sound?'on':'off');if(sound)await enableAudio();headerTools();updateDeviceReadiness();if(role==='front')renderLane();return;}
   if(a==='pause'){const next=!paused;await emit('availability',{paused:next,endpoint:pushEndpoint});paused=next;PagesDemo.preferences.setItem(`paused:${role}`,String(paused?'on':'off'));headerTools();if(role==='front')renderLane();return;}
   if(a==='push'){await subscribe();return;}
   if(a==='logout'){await api('/api/logout',{});revoke();return;}
