@@ -781,6 +781,12 @@ const operationSections=['rooms','bookings','facilities','meals','archive','call
 let S, socket, tab = frontView==='settings'?(settingSections.includes(params.get('section'))?params.get('section'):'settings'):(operationSections.includes(params.get('tab'))?params.get('tab'):'rooms'), roomTab = 'home', filter = '', paused = PagesDemo.preferences.getItem(`paused:${role}`)==='on', audioCtx, gain, audioSource, localStream, peer, currentCall, candidates = [], toastTimer, signing = false, hasSignature = false, battery = null, pushEndpoint = '', wakeLock;
 let sound = PagesDemo.preferences.getItem('sound') !== 'off';
 let renderedMode, blocked = false;
+const notificationTones=new Set();
+function stopNotificationAudio(){for(const tone of notificationTones){tone.oscillator.onended=null;tone.oscillator.stop();tone.oscillator.disconnect();tone.envelope.disconnect();}notificationTones.clear();window.speechSynthesis?.cancel();}
+function syncNotificationSound(){const next=PagesDemo.preferences.getItem('sound')!=='off',changed=next!==sound;sound=next;if(!sound)stopNotificationAudio();if(changed&&S&&!blocked&&role!=='entrance'){const menuOpen=$('#deviceMenu')?.open;headerTools();if($('#deviceMenu'))$('#deviceMenu').open=Boolean(menuOpen);updateDeviceReadiness();if(role==='front')renderLane();}return sound;}
+window.addEventListener('storage',syncNotificationSound);
+window.addEventListener('focus',syncNotificationSound);
+
 const audioDefaults={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
 let microphoneRequest=null,audioCaptureRevision=0,callStarting=false,outputGuard=null,audioStatsTimer=null,audioStatsPrevious=null;
 let audioDiagnostics={};
@@ -801,7 +807,7 @@ async function checkDevicePermissions(){
 }
 function renderDeviceStatus(){
  const status=deviceStatus(),busy=Boolean(devicePreparing||currentCall||callStarting||microphoneRequest);
- $('#deviceChecks').innerHTML=`<div class="device-check"><div><strong>1. 音声再生・マイク</strong><p>再生：${status.playback?'有効':'操作が必要'} ／ マイク：${status.microphone}</p><small>チャイムを鳴らし、マイクを短時間確認して停止します。録音・通話先への送信は行いません。</small></div><button type="button" data-action="prepare-voice" ${busy?'disabled':''}>${devicePreparing?'確認しています…':'音声・マイクを準備'}</button></div><div class="device-check"><div><strong>2. 画面を閉じたときの通知</strong><p>${status.notification}</p><small>拒否した場合は、ブラウザ・OSのサイト設定で許可してください。</small></div><button type="button" class="secondary" data-action="push" ${['denied','unsupported'].includes(status.permission)||status.permission==='granted'&&pushEndpoint?'disabled':''}>通知を許可・登録</button></div><div class="device-check"><div><strong>通知音・読み上げ</strong><p>${sound?'ON（標準設定）':'OFF（この端末で変更済み）'}</p></div>${dataButton(sound?'通知音をOFFにする':'通知音をONにする','sound',{},'secondary')}</div>`;
+ $('#deviceChecks').innerHTML=`<div class="device-check"><div><strong>1. 音声再生・マイク</strong><p>再生：${status.playback?'有効':'操作が必要'} ／ マイク：${status.microphone}</p><small>${sound?'チャイムを鳴らし、':'通知音はOFFのまま、'}マイクを短時間確認して停止します。録音・通話先への送信は行いません。</small></div><button type="button" data-action="prepare-voice" ${busy?'disabled':''}>${devicePreparing?'確認しています…':'音声・マイクを準備'}</button></div><div class="device-check"><div><strong>2. 画面を閉じたときの通知</strong><p>${status.notification}</p><small>拒否した場合は、ブラウザ・OSのサイト設定で許可してください。</small></div><button type="button" class="secondary" data-action="push" ${['denied','unsupported'].includes(status.permission)||status.permission==='granted'&&pushEndpoint?'disabled':''}>通知を許可・登録</button></div><div class="device-check"><div><strong>通知音・読み上げ</strong><small>同じブラウザの、このサイトの画面で共有します。通話の音声はそのまま聞こえます。</small><p>${sound?'ON（標準設定）':'OFF（この端末で変更済み）'}</p></div>${dataButton(sound?'通知音をOFFにする':'通知音をONにする','sound',{enabled:!sound},'secondary')}</div>`;
 }
 function openDeviceSetup(){
  const dialog=$('#deviceDialog');dialog.innerHTML=`<h2 id="deviceTitle">この端末の準備</h2><p>音声処理は標準でONです。マイクと通知は、この端末で許可する必要があります。</p><div id="deviceChecks"></div><p id="deviceSetupResult" role="status"></p><p class="field-help">PWAのインストールはブラウザのメニューから行ってください。iPhoneの通知はホーム画面に追加して起動する必要があります。端末の消音・音量・省電力設定も確認してください。通知の受信はOSや通信状況により異なります。</p><p class="field-help">マイクの使用確認だけでは、相手への聞こえ方は確認できません。設置後に別端末との試験通話を行ってください。</p><div class="toolbar">${dataButton('閉じる','close-device',{},'secondary')}</div>`;dialog.showModal();renderDeviceStatus();void checkDevicePermissions();
@@ -845,15 +851,15 @@ function loginScreen(config) {
   bind('loginForm','submit',async e=>{ e.preventDefault(); void enableAudio().catch(error=>console.info('音声再生の準備が必要です',error.name)); const secret=new FormData(e.target).get('secret').trim(); try { if(isRoom){ const x=await api('/api/room-auth',{roomId,code:secret.toUpperCase()}); roomToken=x.token; PagesDemo.preferences.setItem(`room:${roomId}`,roomToken); } else { const x=await api('/api/login',{role,pin:secret}); session=x.session; PagesDemo.session.setItem(`staff:${role}`,session); } await enter(); }catch(e){toast(e.message);} });
 }
 async function enter() {
-  blocked=false; S=await api('/api/state'); renderedMode=S.roomMode; render(true); void checkDevicePermissions();
+  blocked=false;syncNotificationSound(); S=await api('/api/state'); renderedMode=S.roomMode; render(true); void checkDevicePermissions();
   socket?.disconnect(); socket=PagesDemo.connect({auth:role==='room'?{roomId,token:roomToken}:{session,paused}});
   socket.on('state',data=>{ S=data; render(false); });
   socket.on('connect',()=>{ $('#connection').textContent='ブラウザ内の操作デモ'; heartbeat(); if(paused) socket.emit('availability',{paused,endpoint:pushEndpoint}); });
   socket.on('disconnect',()=>$('#connection').textContent='接続が切れています · 再接続を待っています');
   socket.on('connect_error',e=>{ $('#connection').textContent='接続できません'; if(/認証|ログイン/.test(e.message))revoke(); });
   socket.on('revoked',revoke);
-  socket.on('notice',n=>{toast(`${n.title}：${n.body}`);if(sound){chime();speak(`${n.title}。${n.body}`);}});
-  socket.on('incoming-call',c=>{ if(currentCall||callStarting||devicePreparing) { socket.emit('call-reject',{id:c.id}); return; } currentCall={...c,incoming:true}; callUI(); if(sound){chime();speak('内線の着信です');} });
+  socket.on('notice',n=>{toast(`${n.title}：${n.body}`);if(syncNotificationSound()){chime();speak(`${n.title}。${n.body}`);}});
+  socket.on('incoming-call',c=>{ if(currentCall||callStarting||devicePreparing) { socket.emit('call-reject',{id:c.id}); return; } currentCall={...c,incoming:true}; callUI(); if(syncNotificationSound()){chime();speak('内線の着信です');} });
   socket.on('call-accepted',async c=>{if(currentCall?.id!==c.id)return;try {currentCall.accepted=true;await makePeer();await peer.setLocalDescription(await peer.createOffer());await emit('signal',{id:c.id,signal:{type:'offer',sdp:peer.localDescription.sdp}});callUI();}catch(e){toast(e.message);hangup();}});
   socket.on('signal',async b=>{if(currentCall?.id!==b.id)return;try{const s=b.signal;if(s.type==='candidate'){if(peer?.remoteDescription)await peer.addIceCandidate(s.candidate);else candidates.push(s.candidate);}else{if(!peer)await makePeer();await peer.setRemoteDescription({type:s.type,sdp:s.sdp});for(const c of candidates)await peer.addIceCandidate(c);candidates=[];if(s.type==='offer'){await peer.setLocalDescription(await peer.createAnswer());await emit('signal',{id:b.id,signal:{type:'answer',sdp:peer.localDescription.sdp}});}}}catch(e){toast(`通話接続エラー: ${e.message}`);hangup();}});
   socket.on('call-ended',b=>{if(currentCall?.id===b.id){cleanupCall();toast(b.reason==='answered-elsewhere'?'別のスタッフが応答しました':'通話・呼び出しを終了しました');}});
@@ -868,7 +874,7 @@ function icon(name){
 }
 function headerTools() {
   $('#headerTools').className='header-tools';
-  $('#headerTools').innerHTML=`${role==='front'?'<button id="alertCount" data-action="ops-layout" data-layout="monitor" aria-label="対応待ちの業務を見る"></button>':''}${role!=='room'?'<button id="deviceReadyButton" type="button" data-action="device-setup" aria-label="端末の準備を確認"></button>':''}${role!=='room'?dataButton(paused?'休憩中':'受付中','pause',{},paused?'danger small':'secondary small'):''}<details id="deviceMenu"><summary>${icon('device')}この端末</summary><div class="device-options"><h3>この端末の設定</h3><p class="muted">音声・通知は端末ごとに設定します。</p>${dataButton('通話・通知の準備','device-setup',{},'secondary')}${dataButton('音声を有効化','enable-audio',{},'secondary')}${dataButton('音声の設定','audio-settings',{},'secondary')}${dataButton(`通知音 ${sound?'ON':'OFF'}`,'sound',{},'secondary')}${dataButton('通知を許可','push',{},'secondary')}${role!=='room'?dataButton('ログアウト','logout',{},'secondary'):''}</div></details>`;updateDeviceReadiness();
+  $('#headerTools').innerHTML=`${role==='front'?'<button id="alertCount" data-action="ops-layout" data-layout="monitor" aria-label="対応待ちの業務を見る"></button>':''}${role!=='room'?'<button id="deviceReadyButton" type="button" data-action="device-setup" aria-label="端末の準備を確認"></button>':''}${role!=='room'?dataButton(paused?'休憩中':'受付中','pause',{},paused?'danger small':'secondary small'):''}<details id="deviceMenu"><summary>${icon('device')}この端末</summary><div class="device-options"><h3>この端末の設定</h3><p class="muted">通知音は同じブラウザの、このサイトの画面で共有します。</p>${dataButton('通話・通知の準備','device-setup',{},'secondary')}${dataButton('音声を有効化','enable-audio',{},'secondary')}${dataButton('音声の設定','audio-settings',{},'secondary')}${dataButton(`通知音 ${sound?'ON':'OFF'}`,'sound',{enabled:!sound},'secondary')}${dataButton('通知を許可','push',{},'secondary')}${role!=='room'?dataButton('ログアウト','logout',{},'secondary'):''}</div></details>`;updateDeviceReadiness();
 }
 function navigateFront(view, section, push=true, layout=null){
   const nextView=view==='settings'?'settings':'operations';
@@ -931,7 +937,7 @@ function renderLane(){
 }
 function updateCountdown(){document.querySelectorAll('[data-eta]').forEach(el=>{const min=Math.ceil((new Date(el.dataset.eta)-Date.now())/60000);el.textContent=min>0?`あと約 ${min} 分で到着予定`:`到着予定時刻を ${Math.abs(min)} 分経過 · 状況をご確認ください`;});}
 setInterval(updateCountdown,1000);
-setInterval(()=>{if(sound && S && ((role==='front'&&emergencyCount()>0)||currentCall&&!currentCall.connected))chime();},15000);
+setInterval(()=>{if(syncNotificationSound() && S && ((role==='front'&&emergencyCount()>0)||currentCall&&!currentCall.connected))chime();},15000);
 function renderRooms(){
   const host=$('#rooms');if(!host)return;host.hidden=tab!=='rooms';if(host.hidden)return;
   const active=S.rooms.filter(r=>r.active).length;
@@ -1134,8 +1140,8 @@ function askDecision({title,message,confirmLabel='確定する',danger=false}){
 async function emit(name,data){checkConnected();return new Promise((resolve,reject)=>socket.timeout(8000).emit(name,data,(err,result)=>err?reject(Error('応答がありません')):result?.error?reject(Error(result.error)):resolve(result)));}
 function checkConnected(){if(!socket?.connected)throw Error('接続を確認してください');}
 async function enableAudio(){if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.addEventListener('statechange',()=>{if(peer)updateVoiceConnected(peer);updateDeviceReadiness();});}await audioCtx.resume();if(peer)updateVoiceConnected(peer);updateDeviceReadiness();if(role==='front'||(role==='room'&&S?.roomMode==='tablet')){try{wakeLock=await navigator.wakeLock?.request('screen');}catch{}}}
-function chime(){if(!audioCtx||audioCtx.state!=='running')return;[660,880,660].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,audioCtx.currentTime+i*.22);g.gain.linearRampToValueAtTime(.18,audioCtx.currentTime+i*.22+.02);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*.22+.4);o.connect(g).connect(audioCtx.destination);o.start(audioCtx.currentTime+i*.22);o.stop(audioCtx.currentTime+i*.22+.45);});}
-function speak(text){if(!('speechSynthesis'in window)||!audioCtx||audioCtx.state!=='running')return;const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';speechSynthesis.speak(u);}
+function chime(){if(!syncNotificationSound()||!audioCtx||audioCtx.state!=='running')return;[660,880,660].forEach((frequency,i)=>{const oscillator=audioCtx.createOscillator(),envelope=audioCtx.createGain(),tone={oscillator,envelope};oscillator.type='sine';oscillator.frequency.value=frequency;envelope.gain.setValueAtTime(0,audioCtx.currentTime+i*.22);envelope.gain.linearRampToValueAtTime(.18,audioCtx.currentTime+i*.22+.02);envelope.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*.22+.4);oscillator.connect(envelope).connect(audioCtx.destination);oscillator.onended=()=>{notificationTones.delete(tone);oscillator.disconnect();envelope.disconnect();};oscillator.start(audioCtx.currentTime+i*.22);oscillator.stop(audioCtx.currentTime+i*.22+.45);notificationTones.add(tone);});}
+function speak(text){if(!syncNotificationSound()||!('speechSynthesis'in window)||!audioCtx||audioCtx.state!=='running')return;const utterance=new SpeechSynthesisUtterance(text);utterance.lang='ja-JP';speechSynthesis.speak(utterance);}
 async function microphone(){
  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('通話にはHTTPS接続（またはlocalhost）が必要です');
  await enableAudio();if(localStream?.getAudioTracks().some(t=>t.readyState==='live'))return;
@@ -1179,8 +1185,8 @@ document.addEventListener('click',async e=>{
   if(a==='guest-home'){openGuestSection('home');return;}
   if(a==='room-detail'){roomDetail(d.room);return;}
   if(a.startsWith('advance-')){await advanceClick(a,d);return;}
-  if(a==='enable-audio'){await enableAudio();chime();toast('音声を有効にしました');return;}
-  if(a==='sound'){sound=!sound;PagesDemo.preferences.setItem('sound',sound?'on':'off');if(sound)await enableAudio();headerTools();updateDeviceReadiness();if(role==='front')renderLane();return;}
+  if(a==='enable-audio'){await enableAudio();chime();toast(sound?'音声を有効にしました':'通話の音声を準備しました。通知音はOFFです。');return;}
+  if(a==='sound'){const enabled=d.enabled==='true';PagesDemo.preferences.setItem('sound',enabled?'on':'off');syncNotificationSound();if(enabled)await enableAudio();return;}
   if(a==='pause'){const next=!paused;await emit('availability',{paused:next,endpoint:pushEndpoint});paused=next;PagesDemo.preferences.setItem(`paused:${role}`,String(paused?'on':'off'));headerTools();if(role==='front')renderLane();return;}
   if(a==='push'){await subscribe();return;}
   if(a==='logout'){await api('/api/logout',{});revoke();return;}
@@ -1228,7 +1234,7 @@ document.addEventListener('submit',async e=>{
   if(!configuration)toast('送信・保存しました');
  }catch(e){toast(e.message,'error');}finally{if(controls){for(const [control,disabled] of controls)control.disabled=disabled;f.removeAttribute('aria-busy');updateSettingsSaveState();}else if(submit)submit.disabled=false;}
 });
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S){heartbeat();if(audioCtx?.state==='running'&&(role==='front'||S.roomMode==='tablet'))navigator.wakeLock?.request('screen').then(w=>wakeLock=w).catch(()=>{});}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S){syncNotificationSound();heartbeat();if(audioCtx?.state==='running'&&(role==='front'||S.roomMode==='tablet'))navigator.wakeLock?.request('screen').then(w=>wakeLock=w).catch(()=>{});}});
 $('#modal').addEventListener('cancel',e=>{if(stayDirty&&!confirm('保存していない滞在日程の変更を破棄しますか？'))e.preventDefault();else stayDirty=false;});
 window.addEventListener('beforeunload',e=>{if(stayDirty){e.preventDefault();e.returnValue='';}});
 window.addEventListener('online',()=>toast('ネットワークに再接続しました'));
