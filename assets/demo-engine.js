@@ -53,6 +53,51 @@ function chargeFacility(r, reservation, facilityName, price) {
   reservation.orderId = uid();
   r.orders.push({ id: reservation.orderId, facilityId: reservation.facilityId, reservationId: reservation.id, serviceDate: reservation.date, name: `${facilityName} ${reservation.date} ${reservation.time}`, quantity: 1, unitPrice: price, subtotal: price, served: true, createdAt: now() });
 }
+const documentKinds = ['terms', 'rules', 'guide'];
+const documentMaxBytes = 10 * 1024 * 1024;
+function documentRecord(kind) { return { kind, revision: 0, sourceRevision: 0, versions: Object.fromEntries(locales.map(l => [l, { draft: null, published: null }])), history: [] }; }
+function normalizeDocuments(data) {
+  data.documents ||= [];
+  for (const kind of documentKinds) { let d = data.documents.find(d => d.kind === kind); if (!d) { d = documentRecord(kind); data.documents.push(d); } d.revision ??= 0; d.sourceRevision ??= 0; d.history ||= []; d.versions ||= {}; for (const l of locales) d.versions[l] ||= { draft: null, published: null }; }
+}
+function documentBy(kind, revision) {
+  const d = store.documents.find(d => d.kind === kind); check(d, '資料の種類を確認してください');
+  check(Number.isSafeInteger(revision) && revision === d.revision, '別の端末で資料が更新されています。最新の状態を読み込み直してください', 409); return d;
+}
+function documentAvailable(d, locale) { const f = d.versions[locale]?.published; return !!(f?.enabled && (locale === 'ja' || d.versions.ja.published?.enabled && f.reviewedSourceRevision === d.sourceRevision)); }
+function guestDocuments(data) {
+  return data.documents.map(d => ({ kind: d.kind, sourceRevision: d.sourceRevision, versions: Object.fromEntries(locales.map(locale => { const f = d.versions[locale].published; return [locale, documentAvailable(d, locale) ? { status: 'available', file: { id: f.id, name: f.name, size: f.size, pageCount: f.pageCount, publishedAt: f.publishedAt } } : { status: f?.enabled && locale !== 'ja' ? 'review-required' : 'unavailable' }]; })) }));
+}
+function documentEvent(d, p, operation, locale, file) { d.revision++; d.history.push({ at: now(), operation, locale, operator: p.terminal?.name || 'フロント', file: file ? clone(file) : null }); }
+function registerDocumentDraft(p, b, file) {
+  requireFront(p); const d = documentBy(b.kind, b.revision); check(locales.includes(b.locale), '資料の言語を確認してください');
+  check(file && /^[a-f0-9-]{36}$/.test(file.id) && typeof file.name === 'string' && /\.pdf$/i.test(file.name) && file.name.length <= 180 && !/[\x00-\x1f\x7f]/.test(file.name), 'PDFファイル名を確認してください');
+  check(Number.isSafeInteger(file.size) && file.size > 0 && file.size <= documentMaxBytes && /^[a-f0-9]{64}$/.test(file.sha256), 'PDFは10MB以下で登録してください');
+  const v = d.versions[b.locale]; if (v.draft) documentEvent(d, p, 'draft-replaced', b.locale, v.draft);
+  v.draft = { ...file, uploadedAt: now(), sourceRevision: d.sourceRevision }; documentEvent(d, p, 'draft-uploaded', b.locale, v.draft); return { ok: true, file: clone(v.draft), revision: d.revision };
+}
+function changeDocument(p, b) {
+  requireFront(p); const d = documentBy(b.kind, b.revision); check(locales.includes(b.locale), '資料の言語を確認してください'); const v = d.versions[b.locale];
+  if (b.operation === 'publish') {
+    check(b.reviewed === true, 'プレビューで内容を確認し、確認欄にチェックしてください');
+    check(Number.isSafeInteger(b.sourceRevision) && b.sourceRevision === d.sourceRevision, '日本語原本が更新されています。内容を確認し直してください', 409);
+    const file = v.draft || v.published; check(file && file.id === b.fileId, '公開するPDFが変更されています。最新の状態を確認してください', 409);
+    if (b.locale !== 'ja') check(d.versions.ja.published?.enabled && d.sourceRevision > 0, '先に日本語原本を公開してください', 409);
+    if (b.locale === 'ja' && (!v.published || v.published.sha256 !== file.sha256)) d.sourceRevision++;
+    if (v.published && v.published.id !== file.id) documentEvent(d, p, 'published-replaced', b.locale, v.published);
+    v.published = { ...file, enabled: true, reviewedSourceRevision: d.sourceRevision, reviewedAt: now(), publishedAt: now() }; v.draft = null;
+    documentEvent(d, p, 'published', b.locale, v.published);
+  } else if (b.operation === 'unpublish') { check(v.published?.enabled, 'この言語のPDFは公開されていません', 409); v.published.enabled = false; documentEvent(d, p, 'unpublished', b.locale, v.published); }
+  else if (b.operation === 'discard') { check(v.draft, '下書きPDFがありません', 409); documentEvent(d, p, 'draft-discarded', b.locale, v.draft); v.draft = null; }
+  else throw new Fault('資料の操作を確認してください');
+  return { ok: true, revision: d.revision };
+}
+function readableDocument(p, id) {
+  check(/^[a-f0-9-]{36}$/.test(id), '資料がありません', 404);
+  if (p.role === 'front') { for (const d of store.documents) { const files = [...Object.values(d.versions).flatMap(v => [v.draft, v.published]), ...d.history.map(h => h.file)]; const file = files.find(f => f?.id === id); if (file) return file; } }
+  else { requireRoom(p); for (const d of store.documents) for (const locale of locales) if (documentAvailable(d, locale) && d.versions[locale].published.id === id) return d.versions[locale].published; }
+  throw new Fault('このPDFは公開されていないか、更新されています', 404);
+}
 const workPolicyDefaults = { escalationEnabled: true, orderWaitMins: 10, requestWaitMins: 5, workingWaitMins: 10, pickupLeadMins: 5 };
 function workSources(data) {
   const entries = [], add = (kind, record, room = null) => { entries.push({ key: `${kind}:${room?.roomId || ''}:${record.id || room?.stayId || room?.roomId}`, kind, record, room }); };
@@ -98,6 +143,7 @@ function changeWork(entry, p, operation, revision, legacy = false) {
 function initialRoom(roomId) { return { roomId, name: '', enabled: true, active: false, token: null, accessCode: null, stayId: null, mealStyle: 'dining', vipPerks: { label: '', freeCategories: [], freeMenuIds: [], freeDrinkQuota: 0 }, freeDrinkUsed: 0, currentGuest: null, mealSchedule: null, orders: [], checkoutNotice: null, stay: null, advanceBookingId: null, mealSchedules: {}, housekeeping: {}, undatedMealSchedule: null }; }
 function initialGuideFacilities(status = {}) { return [['bath','大浴場','available'],['privateBath','貸切風呂','available'],['dining','お食事処','open']].map(([id,name,fallback]) => ({ id, name, status: status[id] || fallback, hours: '', location: '', active: true })); }
 function normalizeConfiguration(data) {
+  normalizeDocuments(data);
   data.notificationPolicy = { ...workPolicyDefaults, ...data.notificationPolicy }; data.pendingCallAlerts ||= []; data.defaultCheckoutTime ||= '10:00'; data.masterRevisions ||= {}; data.guideFacilities ||= initialGuideFacilities(data.facilityStatus);
   for (const room of data.rooms) { room.enabled ??= true; room.name ??= ''; }
   for (const facility of data.sharedFacilities) facility.active ??= true;
@@ -193,7 +239,7 @@ function state(p) {
   }
   if (p.role === 'driver') return { ...common, pickupLocations: store.pickupLocations, activePickups: store.activePickups, arrivalAlerts: store.arrivalAlerts, shuttleSchedules: store.shuttleSchedules, missedCalls: store.missedCalls.filter(c => c.target === 'driver'), callLogs: store.callLogs.filter(c => c.from === 'driver' || c.target === 'driver') };
   const r = requireRoom(p);
-  return { ...common, room: safeRoom(r), sharedFacilities: store.sharedFacilities.filter(f => f.active !== false || store.facilityReservations.some(x => x.facilityId === f.id && x.roomId === r.roomId && x.stayId === r.stayId)).map(f => ({ ...f, slots: f.slots.map(s => ({ id: s.id, time: s.time, roomId: null })) })), facilityReservations: store.facilityReservations.filter(x => !x.date || (!r.stay?.needsReview && x.date >= r.stay.arrivalDate && x.date <= r.stay.departureDate)).map(x => x.stayId === r.stayId && x.roomId === r.roomId ? { ...x, orderId: undefined } : { facilityId: x.facilityId, slotId: x.slotId, date: x.date, roomId: 'occupied', needsDateConfirmation: x.needsDateConfirmation }), chats: store.chats[r.roomId] || [], requests: store.requests.filter(x => x.roomId === r.roomId).map(({work,...visible})=>visible), missedCalls: store.missedCalls.filter(c => c.target === `room:${r.roomId}` && c.stayId === r.stayId) };
+  return { ...common, documents: guestDocuments(store), room: safeRoom(r), sharedFacilities: store.sharedFacilities.filter(f => f.active !== false || store.facilityReservations.some(x => x.facilityId === f.id && x.roomId === r.roomId && x.stayId === r.stayId)).map(f => ({ ...f, slots: f.slots.map(s => ({ id: s.id, time: s.time, roomId: null })) })), facilityReservations: store.facilityReservations.filter(x => !x.date || (!r.stay?.needsReview && x.date >= r.stay.arrivalDate && x.date <= r.stay.departureDate)).map(x => x.stayId === r.stayId && x.roomId === r.roomId ? { ...x, orderId: undefined } : { facilityId: x.facilityId, slotId: x.slotId, date: x.date, roomId: 'occupied', needsDateConfirmation: x.needsDateConfirmation }), chats: store.chats[r.roomId] || [], requests: store.requests.filter(x => x.roomId === r.roomId).map(({work,...visible})=>visible), missedCalls: store.missedCalls.filter(c => c.target === `room:${r.roomId}` && c.stayId === r.stayId) };
 }
 
 function run(p,b){
@@ -201,6 +247,7 @@ function run(p,b){
   const before = clone(store);
   try {
   switch (b.type) {
+    case 'document': { result = changeDocument(p, b); break; }
     case 'work': {
       requireFront(p); const entry = workSources(store).find(item => item.key === b.key); check(entry, 'この依頼は滞在終了などで一覧から外れています', 404);
       result = { ok: true, item: changeWork(entry, p, b.operation, b.revision) }; break;
@@ -452,5 +499,5 @@ function run(p,b){
 }
 function addArrival(source, party) { store.arrivalAlerts.push({ id: uid(), source, party, createdAt: now(), done: false }); notify('お客様到着・即時お出迎え', `${{ shuttle: '送迎車', car: '自家用車・タクシー', entrance: '玄関QR' }[source]} ${party}`); }
 
-return {state:p=>clone(state(p)),run,read:()=>clone(store),reset:()=>{store=sampleStore();return clone(store);},arrival:(party)=>{addArrival('entrance',str(party||'玄関でお待ちです',100));return {ok:true};}};
+return {upload:(p,b,file)=>{const before=clone(store);try{return registerDocumentDraft(p,b,file);}catch(error){store=before;throw error;}},file:(p,id)=>clone(readableDocument(p,id)),state:p=>clone(state(p)),run,read:()=>clone(store),reset:()=>{store=sampleStore();return clone(store);},arrival:(party)=>{addArrival('entrance',str(party||'玄関でお待ちです',100));return {ok:true};}};
 };
