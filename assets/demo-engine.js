@@ -53,10 +53,52 @@ function chargeFacility(r, reservation, facilityName, price) {
   reservation.orderId = uid();
   r.orders.push({ id: reservation.orderId, facilityId: reservation.facilityId, reservationId: reservation.id, serviceDate: reservation.date, name: `${facilityName} ${reservation.date} ${reservation.time}`, quantity: 1, unitPrice: price, subtotal: price, served: true, createdAt: now() });
 }
+const workPolicyDefaults = { escalationEnabled: true, orderWaitMins: 10, requestWaitMins: 5, workingWaitMins: 10, pickupLeadMins: 5 };
+function workSources(data) {
+  const entries = [], add = (kind, record, room = null) => { entries.push({ key: `${kind}:${room?.roomId || ''}:${record.id || room?.stayId || room?.roomId}`, kind, record, room }); };
+  for (const record of data.arrivalAlerts) add('arrival', record);
+  for (const record of data.activePickups) add('pickup', record);
+  for (const record of data.requests) add('request', record, data.rooms.find(r => r.roomId === record.roomId));
+  for (const room of data.rooms) { for (const record of room.orders) add('order', record, room); if (room.checkoutNotice) add('checkout', room.checkoutNotice, room); }
+  for (const record of data.missedCalls.filter(c => c.target === 'front')) add('missed', record);
+  return entries;
+}
+function workInfo(entry) {
+  const done = entry.kind === 'order' ? entry.record.served : entry.record.done;
+  return entry.record.work || { state: done ? 'done' : 'waiting', revision: 0, owner: null, startedAt: null, completedAt: done ? entry.record.resolvedAt || null : null, history: [] };
+}
+function workSummary(entry) {
+  const { kind, record: r, room } = entry, meta = workInfo(entry);
+  const titles = { arrival: 'お客様が到着しました', pickup: r.locationName, request: r.message, order: r.name ? `${r.name} × ${r.quantity}` : '', checkout: 'チェックアウト予定', missed: '不在着信・折り返し待ち' };
+  const details = { arrival: `${{shuttle:'送迎車が玄関に到着',car:'自家用車・タクシーでご到着',entrance:'玄関QRから呼び出し'}[r.source] || ''} · ${r.party || ''}`, pickup: r.party || '', order: '', checkout: room?.stay?.checkoutTime ? `出発予定 ${room.stay.checkoutTime}` : '', request: '', missed: r.from || '' };
+  return { key: entry.key, kind, id: r.id || room?.roomId, roomId: room?.roomId || (r.from?.startsWith('room:') ? r.from.slice(5) : null), stayId: room?.stayId || r.stayId || null, title: titles[kind], detail: details[kind], createdAt: r.createdAt || r.boardedAt || r.endedAt || null, eta: r.eta || null, subtotal: kind === 'order' ? r.subtotal : undefined, from: r.from, state: meta.state, revision: meta.revision, owner: meta.owner, startedAt: meta.startedAt, completedAt: meta.completedAt };
+}
+function workQueue(data) { return workSources(data).map(workSummary).filter(item => item.state !== 'done'); }
+function workOperator(p) { return p.terminal || { id: 'front-legacy', name: 'フロント端末' }; }
+function changeWork(entry, p, operation, revision, legacy = false) {
+  const previous = workInfo(entry), operator = workOperator(p);
+  if (!legacy) check(Number.isSafeInteger(revision) && revision === previous.revision, '別の端末で対応状況が変わりました。最新の状態を確認してください', 409);
+  check(['start','complete','release','takeover','reopen'].includes(operation), '対応操作が不正です');
+  if (entry.room) check(entry.room.active, 'この滞在は終了しています', 409);
+  if (entry.kind === 'missed' && entry.record.stayId) check(store.rooms.some(r => r.active && r.stayId === entry.record.stayId), 'この滞在は終了しています', 409);
+  const mine = previous.owner?.id === operator.id;
+  if (operation === 'start') check(previous.state === 'waiting', 'すでに別のスタッフが対応しています', 409);
+  if (operation === 'complete') check((legacy && previous.state === 'waiting') || previous.state === 'working' && mine, '対応開始した端末で完了するか、担当を引き継いでください', 409);
+  if (operation === 'release') check(previous.state === 'working' && mine, 'この端末が担当している依頼だけ戻せます', 409);
+  if (operation === 'takeover') check(previous.state === 'working' && !mine, '担当を引き継ぐ依頼を確認してください', 409);
+  if (operation === 'reopen') check(previous.state === 'done', 'すでに完了が取り消されています', 409);
+  const at = now(), next = { ...previous, revision: previous.revision + 1, history: [...previous.history, { at, operation, from: previous.state, by: operator, previousOwner: previous.owner }] };
+  if (operation === 'complete') { next.state = 'done'; next.completedAt = at; next.completedBy = operator; }
+  else if (operation === 'release') { next.state = 'waiting'; next.owner = null; next.startedAt = null; next.completedAt = null; }
+  else { next.state = 'working'; next.owner = operator; next.startedAt = at; next.completedAt = null; }
+  entry.record.work = next;
+  if (entry.kind === 'order') entry.record.served = next.state === 'done'; else { entry.record.done = next.state === 'done'; if (next.state === 'done') entry.record.resolvedAt = at; else delete entry.record.resolvedAt; }
+  return workSummary(entry);
+}
 function initialRoom(roomId) { return { roomId, name: '', enabled: true, active: false, token: null, accessCode: null, stayId: null, mealStyle: 'dining', vipPerks: { label: '', freeCategories: [], freeMenuIds: [], freeDrinkQuota: 0 }, freeDrinkUsed: 0, currentGuest: null, mealSchedule: null, orders: [], checkoutNotice: null, stay: null, advanceBookingId: null, mealSchedules: {}, housekeeping: {}, undatedMealSchedule: null }; }
 function initialGuideFacilities(status = {}) { return [['bath','大浴場','available'],['privateBath','貸切風呂','available'],['dining','お食事処','open']].map(([id,name,fallback]) => ({ id, name, status: status[id] || fallback, hours: '', location: '', active: true })); }
 function normalizeConfiguration(data) {
-  data.defaultCheckoutTime ||= '10:00'; data.masterRevisions ||= {}; data.guideFacilities ||= initialGuideFacilities(data.facilityStatus);
+  data.notificationPolicy = { ...workPolicyDefaults, ...data.notificationPolicy }; data.pendingCallAlerts ||= []; data.defaultCheckoutTime ||= '10:00'; data.masterRevisions ||= {}; data.guideFacilities ||= initialGuideFacilities(data.facilityStatus);
   for (const room of data.rooms) { room.enabled ??= true; room.name ??= ''; }
   for (const facility of data.sharedFacilities) facility.active ??= true;
   for (const menu of data.menuItems) menu.drinkQuotaEligible ??= menu.category === 'ドリンク';
@@ -69,7 +111,7 @@ function initialStore() {
     return { time: `${format(start)}〜${format(start + 45)}`, roomId: null, orderId: null };
   });
   return {
-    schemaVersion: 2, supportedLocales: locales, documents: [], masterRevisions: {}, guideFacilities: initialGuideFacilities(), facilityReservations: [], advanceBookings: [], bookingSequence: 0,
+    schemaVersion: 2, notificationPolicy: { ...workPolicyDefaults }, pendingCallAlerts: [], supportedLocales: locales, documents: [], masterRevisions: {}, guideFacilities: initialGuideFacilities(), facilityReservations: [], advanceBookings: [], bookingSequence: 0,
     frontPin: '1234', defaultCheckoutTime: '10:00', roomMode: 'qr', defaultMealStyle: 'dining', vapidKeys: { publicKey: '' }, pushSubscriptions: [],
     facilityStatus: { bath: 'available', privateBath: 'available', dining: 'open' },
     guideInfo: { wifiSsid: 'Ryokan_Guest_FreeWiFi', wifiPass: 'omotenashi2026', houseRules: '館内は禁煙です。夜間はお静かにお過ごしください。', termsOfService: '宿泊約款はフロントで正式な内容に編集してください。' },
@@ -140,16 +182,18 @@ function endCall(){throw Error('音声通話は本体サーバーでご利用く
 function notify(){}
 async function push(){}
 let store=normalizeConfiguration(initial || sampleStore());
-const safeRoom = r => { const { token: ignored, accessCode: ignored2, ...rest } = r; return rest; };
+const safeRoom = (r, staff = false) => { const { token: ignored, accessCode: ignored2, ...rest } = r; const clean = value => { if (!value || staff) return value; const { work, ...visible } = value; return visible; }; return { ...rest, orders: rest.orders.map(clean), checkoutNotice: clean(rest.checkoutNotice) }; };
 function state(p) {
   const common = { defaultCheckoutTime: store.defaultCheckoutTime, guideFacilities: store.guideFacilities.filter(f => f.active), supportedLocales: locales, today: dayInJapan(), roomMode: store.roomMode, defaultMealStyle: store.defaultMealStyle, facilityStatus: store.facilityStatus, guideInfo: store.guideInfo, menuItems: p.role === 'front' ? store.menuItems : store.menuItems.filter(m => m.active), vapidPublicKey: store.vapidKeys.publicKey, iceServers: [] };
   if (p.role === 'front') {
     const { frontPin, vapidKeys, pushSubscriptions, rooms, ...rest } = store;
-    return { ...rest, ...common, guideFacilities: store.guideFacilities, rooms: rooms.map(safeRoom), presence: [...presence.values()], ongoingCalls: [...calls.values()].map(c => ({ id: c.id, from: c.fromLabel, target: c.target, status: c.status })) };
+    const queue = workQueue(store), recentWork = workSources(store).map(workSummary).filter(item => item.state === 'done' && item.completedAt).sort((a,b) => Date.parse(b.completedAt)-Date.parse(a.completedAt)).slice(0,20);
+    for (const c of calls.values()) if (c.target === 'front') queue.push({ key: 'call:' + c.id, kind: 'call', id: c.id, title: '内線着信', detail: c.fromLabel, from: c.fromLabel, roomId: c.fromLabel.startsWith('room:') ? c.fromLabel.slice(5) : null, state: c.status === 'ringing' ? 'waiting' : 'working', owner: c.owner || null, createdAt: c.startedAt, startedAt: c.answeredAt || null, revision: 0 });
+    return { ...rest, ...common, workQueue: queue, recentWork, operator: workOperator(p), serverTime: now(), guideFacilities: store.guideFacilities, rooms: rooms.map(r => safeRoom(r, true)), presence: [...presence.values()], ongoingCalls: [...calls.values()].map(c => ({ id: c.id, from: c.fromLabel, target: c.target, status: c.status })) };
   }
   if (p.role === 'driver') return { ...common, pickupLocations: store.pickupLocations, activePickups: store.activePickups, arrivalAlerts: store.arrivalAlerts, shuttleSchedules: store.shuttleSchedules, missedCalls: store.missedCalls.filter(c => c.target === 'driver'), callLogs: store.callLogs.filter(c => c.from === 'driver' || c.target === 'driver') };
   const r = requireRoom(p);
-  return { ...common, room: safeRoom(r), sharedFacilities: store.sharedFacilities.filter(f => f.active !== false || store.facilityReservations.some(x => x.facilityId === f.id && x.roomId === r.roomId && x.stayId === r.stayId)).map(f => ({ ...f, slots: f.slots.map(s => ({ id: s.id, time: s.time, roomId: null })) })), facilityReservations: store.facilityReservations.filter(x => !x.date || (!r.stay?.needsReview && x.date >= r.stay.arrivalDate && x.date <= r.stay.departureDate)).map(x => x.stayId === r.stayId && x.roomId === r.roomId ? { ...x, orderId: undefined } : { facilityId: x.facilityId, slotId: x.slotId, date: x.date, roomId: 'occupied', needsDateConfirmation: x.needsDateConfirmation }), chats: store.chats[r.roomId] || [], requests: store.requests.filter(x => x.roomId === r.roomId), missedCalls: store.missedCalls.filter(c => c.target === `room:${r.roomId}` && c.stayId === r.stayId) };
+  return { ...common, room: safeRoom(r), sharedFacilities: store.sharedFacilities.filter(f => f.active !== false || store.facilityReservations.some(x => x.facilityId === f.id && x.roomId === r.roomId && x.stayId === r.stayId)).map(f => ({ ...f, slots: f.slots.map(s => ({ id: s.id, time: s.time, roomId: null })) })), facilityReservations: store.facilityReservations.filter(x => !x.date || (!r.stay?.needsReview && x.date >= r.stay.arrivalDate && x.date <= r.stay.departureDate)).map(x => x.stayId === r.stayId && x.roomId === r.roomId ? { ...x, orderId: undefined } : { facilityId: x.facilityId, slotId: x.slotId, date: x.date, roomId: 'occupied', needsDateConfirmation: x.needsDateConfirmation }), chats: store.chats[r.roomId] || [], requests: store.requests.filter(x => x.roomId === r.roomId).map(({work,...visible})=>visible), missedCalls: store.missedCalls.filter(c => c.target === `room:${r.roomId}` && c.stayId === r.stayId) };
 }
 
 function run(p,b){
@@ -157,6 +201,16 @@ function run(p,b){
   const before = clone(store);
   try {
   switch (b.type) {
+    case 'work': {
+      requireFront(p); const entry = workSources(store).find(item => item.key === b.key); check(entry, 'この依頼は滞在終了などで一覧から外れています', 404);
+      result = { ok: true, item: changeWork(entry, p, b.operation, b.revision) }; break;
+    }
+    case 'terminal-name': {
+      requireFront(p); const name = str(b.name, 40); check(name, '端末名を入力してください'); const terminal = workOperator(p);
+      for (const entry of workSources(store)) if (entry.record.work?.owner?.id === terminal.id) entry.record.work.owner.name = name;
+      p.terminal = { ...terminal, name }; break;
+    }
+
     case 'booking-create': case 'booking-update': {
       requireFront(p); const existing = b.type === 'booking-update' ? pendingBooking(b.id, b.revision) : null;
       const stay = validateStay(b.stay); check(stay.departureDate >= dayInJapan(), '出発日が過去の宿泊予約は登録できません');
@@ -238,13 +292,13 @@ function run(p,b){
     case 'access-code': { requireFront(p); const r = roomBy(b.roomId); check(r.active, '未チェックインです'); result = { accessCode: r.accessCode }; break; }
     case 'checkout': {
       requireFront(p); const r = roomBy(b.roomId); check(r.active, '未チェックインです');
-      store.guestRegistryArchive.push({ id: uid(), advanceBookingId: r.advanceBookingId || null, roomId: r.roomId, stayId: r.stayId, checkedInAt: r.checkedInAt, checkedOutAt: now(), stay: clone(r.stay), currentGuest: clone(r.currentGuest), mealSchedule: null, mealSchedules: clone(r.mealSchedules), undatedMealSchedule: clone(r.undatedMealSchedule), housekeeping: clone(r.housekeeping), facilityReservations: clone(store.facilityReservations.filter(x => x.roomId === r.roomId && x.stayId === r.stayId)), orders: clone(r.orders), total: r.orders.reduce((s, o) => s + o.subtotal, 0) });
+      store.guestRegistryArchive.push({ id: uid(), advanceBookingId: r.advanceBookingId || null, roomId: r.roomId, stayId: r.stayId, checkedInAt: r.checkedInAt, checkedOutAt: now(), stay: clone(r.stay), currentGuest: clone(r.currentGuest), mealSchedule: null, mealSchedules: clone(r.mealSchedules), undatedMealSchedule: clone(r.undatedMealSchedule), housekeeping: clone(r.housekeeping), facilityReservations: clone(store.facilityReservations.filter(x => x.roomId === r.roomId && x.stayId === r.stayId)), orders: clone(r.orders), requests: clone(store.requests.filter(x => x.roomId === r.roomId)), checkoutNotice: clone(r.checkoutNotice), total: r.orders.reduce((s, o) => s + o.subtotal, 0) });
       if (r.advanceBookingId) { const booking = advanceBookingBy(r.advanceBookingId); booking.status = 'checked-out'; bookingEvent(booking, 'checked-out'); }
       store.facilityReservations = store.facilityReservations.filter(x => x.roomId !== r.roomId);
       for (const c of [...calls.values()]) if (c.fromLabel === `room:${r.roomId}` || c.target === `room:${r.roomId}`) endCall(c, 'checkout');
       store.pushSubscriptions = store.pushSubscriptions.filter(s => s.target !== `room:${r.roomId}`);
       for (const missed of store.missedCalls) if (missed.stayId === r.stayId) {
-        missed.done = true; missed.resolvedAt = now(); missed.resolvedReason = 'checkout';
+        missed.done = true; if (missed.work) { missed.work.state = 'done'; missed.work.revision++; missed.work.completedAt = now(); } missed.resolvedAt = now(); missed.resolvedReason = 'checkout';
       }
       store.requests = store.requests.filter(x => x.roomId !== r.roomId); delete store.chats[r.roomId];
       Object.assign(r, { active: false, stay: null, advanceBookingId: null, token: null, accessCode: null, currentGuest: null, mealSchedule: null, mealSchedules: {}, undatedMealSchedule: null, housekeeping: {}, orders: [], checkoutNotice: null, freeDrinkUsed: 0 }); break;
@@ -265,7 +319,7 @@ function run(p,b){
     }
     case 'serve': case 'comp': {
       requireFront(p); const r = roomBy(b.roomId); const o = r.orders.find(o => o.id === b.id); check(o, '明細がありません');
-      if (b.type === 'serve') o.served = true; else { if (!o.serviceApplied) o.originalSubtotal = o.subtotal; o.subtotal = 0; o.serviceApplied = true; o.serviceAppliedAt = now(); } break;
+      if (b.type === 'serve') { const entry = workSources(store).find(x => x.kind === 'order' && x.record === o); result = { ok: true, item: changeWork(entry, p, 'complete', b.revision, b.revision === undefined) }; } else { if (!o.serviceApplied) o.originalSubtotal = o.subtotal; o.subtotal = 0; o.serviceApplied = true; o.serviceAppliedAt = now(); } break;
     }
     case 'reserve': case 'cancel-reservation': {
       const r = requireRoom(p); const f = store.sharedFacilities.find(f => f.id === b.facilityId); check(f, '施設がありません');
@@ -337,9 +391,8 @@ function run(p,b){
     }
     case 'arrival': { requireStaff(p); check(['shuttle', 'car'].includes(b.source), '到着種別が不正です'); addArrival(b.source, str(b.party, 100)); break; }
     case 'resolve': {
-      requireFront(p);
-      if (b.kind === 'checkout') { const r = roomBy(b.id); check(r.checkoutNotice, '通知がありません'); r.checkoutNotice.done = true; }
-      else { const list = { pickup: store.activePickups, arrival: store.arrivalAlerts, request: store.requests, missed: store.missedCalls }[b.kind]; check(list, '種別が不正です'); const item = list.find(x => x.id === b.id); check(item, '通知がありません'); item.done = true; item.resolvedAt = now(); } break;
+      requireFront(p); const entry = workSources(store).find(x => x.kind === b.kind && (b.kind === 'checkout' ? x.room?.roomId === b.id : x.record.id === b.id)); check(entry, '通知がありません', 404);
+      result = { ok: true, item: changeWork(entry, p, 'complete', b.revision, b.revision === undefined) }; break;
     }
     case 'settings': {
       requireFront(p);
@@ -347,6 +400,7 @@ function run(p,b){
         check(['tablet', 'qr'].includes(b.roomMode) && ['dining', 'room'].includes(b.defaultMealStyle), '設定値が不正です');
         store.roomMode = b.roomMode; store.defaultMealStyle = b.defaultMealStyle;
       }
+      if (b.notificationPolicy !== undefined) { const policy = b.notificationPolicy; check(typeof policy.escalationEnabled === 'boolean', '時間超過の強調をONまたはOFFで指定してください'); store.notificationPolicy = { escalationEnabled: policy.escalationEnabled, ...Object.fromEntries(Object.keys(workPolicyDefaults).filter(key => key !== 'escalationEnabled').map(key => [key, num(policy[key], 1, 1440)])) }; }
       if (b.defaultCheckoutTime !== undefined) { check(validTime(b.defaultCheckoutTime), '標準チェックアウト時刻を入力してください'); store.defaultCheckoutTime = b.defaultCheckoutTime; }
       if (b.pin) { check(/^\d{4}$/.test(b.pin), 'PINは4桁です'); store.frontPin = b.pin; }
       if (b.guideInfo !== undefined) { const g = b.guideInfo; check(g && typeof g === 'object', '館内案内を入力してください'); store.guideInfo = Object.fromEntries(['wifiSsid','wifiPass','houseRules','termsOfService'].map(k => [k, str(g[k], 20000)])); }

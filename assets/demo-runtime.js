@@ -13,7 +13,7 @@
  const listeners=new Set();
  function principal(auth){
   const data=engine.read();
-  if(auth.session===generation()+':front'||auth.session===generation()+':driver')return {role:auth.session.endsWith(':front')?'front':'driver'};
+  if(auth.session===generation()+':front'||auth.session===generation()+':driver')return {role:auth.session.endsWith(':front')?'front':'driver',terminal:{id:preferences.getItem('terminalId')||'demo-front',name:preferences.getItem('terminalName')||'フロント端末'}};
   const r=data.rooms.find(r=>r.active&&r.roomId===auth.roomId&&r.token===auth.token);
   if(r)return {role:'room',roomId:r.roomId,stayId:r.stayId};
   const error=Error('デモの利用コードまたはPINを入力してください');error.status=401;throw error;
@@ -27,7 +27,7 @@
   if(url==='/api/config')return {sample:true,roomMode:data.roomMode,vapidPublicKey:''};
   if(url==='/api/login'){
    if(!['front','driver'].includes(body.role)||body.pin!==data.frontPin)throw Error('デモPINが違います');
-   return {session:generation()+':'+body.role};
+   if(body.terminalId)preferences.setItem('terminalId',body.terminalId);if(body.terminalName)preferences.setItem('terminalName',body.terminalName);return {session:generation()+':'+body.role};
   }
   if(url==='/api/room-auth'){
    const r=data.rooms.find(r=>r.roomId===body.roomId&&r.active&&r.accessCode===body.code);
