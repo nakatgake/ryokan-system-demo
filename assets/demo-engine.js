@@ -53,6 +53,40 @@ function chargeFacility(r, reservation, facilityName, price) {
   reservation.orderId = uid();
   r.orders.push({ id: reservation.orderId, facilityId: reservation.facilityId, reservationId: reservation.id, serviceDate: reservation.date, name: `${facilityName} ${reservation.date} ${reservation.time}`, quantity: 1, unitPrice: price, subtotal: price, served: true, createdAt: now() });
 }
+const receptionStates = ['available', 'break', 'off'];
+function staffRecord(p) { return store.staffTerminals.find(t => t.id === p.terminal?.id && t.role === p.role); }
+function registerStaffTerminal(p, initialStatus) {
+  requireStaff(p); let t = staffRecord(p);
+  check(!store.staffTerminals.some(t => t.id === p.terminal.id && t.role !== p.role), '端末の登録が別の役割と重複しています。画面を更新してください', 409);
+  if (!t) { const base = p.role === 'front' ? 'フロント端末' : '送迎端末', name = [base, 'デモ端末'].includes(p.terminal.name) ? `${base} ${store.staffTerminals.filter(t => t.role === p.role).length + 1}` : p.terminal.name; t = { id: p.terminal.id, role: p.role, name, staffName: '', enabled: true, receivesFront: p.role === 'front', status: initialStatus === 'break' ? 'break' : 'available', revision: 0, createdAt: now(), updatedAt: now() }; store.staffTerminals.push(t); }
+  return t;
+}
+function staffIsReceiving(t) { return !!(t?.enabled && t.status === 'available'); }
+function staffMatchesTarget(t, target) { return target === 'front' ? t.receivesFront : target === 'driver' ? t.role === 'driver' : false; }
+function staffCallBusy(t) { return [...calls.values()].some(c => c.status === 'connected' && [presence.get(c.caller)?.terminalId, presence.get(c.answerer)?.terminalId].includes(t.id)); }
+function staffHasLiveScreen(t) { return [...presence.values()].some(info => info.terminalId === t.id && Date.now() - Date.parse(info.lastSeen) < 65000); }
+function staffHasPush(t) { return store.pushSubscriptions.some(sub => sub.terminalId === t.id); }
+function changeStaffTerminal(p, b, profile = false) {
+  requireStaff(p); const t = store.staffTerminals.find(t => t.id === b.id); check(t, '端末が登録されていません', 404);
+  check(p.role === 'front' || t.id === p.terminal?.id && t.role === p.role, 'ほかの端末を変更する権限がありません', 403);
+  check(Number.isSafeInteger(b.revision) && b.revision === t.revision, '別の端末で受付状態が更新されています。最新の状態を確認してください', 409);
+  if (profile) {
+    const name = str(b.name, 40); check(name, '端末名を入力してください'); t.name = name; t.staffName = str(b.staffName || '', 40);
+    if (b.enabled !== undefined) { requireFront(p); check(typeof b.enabled === 'boolean', '利用状態を確認してください'); t.enabled = b.enabled; if (!t.enabled) t.status = 'off'; }
+  } else {
+    if (b.status !== undefined) { check(receptionStates.includes(b.status), '受付状態を確認してください'); check(t.enabled, '利用停止中の端末です。管理設定で再開してください', 409); t.status = b.status; }
+    if (b.receivesFront !== undefined) { requireFront(p); check(typeof b.receivesFront === 'boolean', '内線担当を確認してください'); t.receivesFront = b.receivesFront; }
+    check(b.status !== undefined || b.receivesFront !== undefined, '変更する受付状態を指定してください');
+  }
+  t.revision++; t.updatedAt = now(); t.updatedBy = p.terminal?.id;
+  const identity = { id: t.id, name: t.staffName ? `${t.staffName} / ${t.name}` : t.name };
+  for (const entry of workSources(store)) if (entry.record.work?.owner?.id === t.id) entry.record.work.owner = identity;
+  return { ok: true, terminal: clone(t) };
+}
+function receptionRoster() {
+  return store.staffTerminals.map(t => { const online = staffHasLiveScreen(t), pushReady = staffHasPush(t), busy = staffCallBusy(t); return { ...t, online, pushReady, busy }; });
+}
+function receptionSummary(){const list=receptionRoster().filter(t=>t.enabled&&t.receivesFront);return {ready:list.filter(t=>t.status==='available'&&!t.busy&&(t.online||t.pushReady)).length,available:list.filter(t=>t.status==='available').length,online:list.filter(t=>t.status==='available'&&t.online&&!t.busy).length,break:list.filter(t=>t.status==='break').length,off:list.filter(t=>t.status==='off').length};}
 const documentKinds = ['terms', 'rules', 'guide'];
 const documentMaxBytes = 10 * 1024 * 1024;
 function documentRecord(kind) { return { kind, revision: 0, sourceRevision: 0, versions: Object.fromEntries(locales.map(l => [l, { draft: null, published: null }])), history: [] }; }
@@ -68,7 +102,7 @@ function documentAvailable(d, locale) { const f = d.versions[locale]?.published;
 function guestDocuments(data) {
   return data.documents.map(d => ({ kind: d.kind, sourceRevision: d.sourceRevision, versions: Object.fromEntries(locales.map(locale => { const f = d.versions[locale].published; return [locale, documentAvailable(d, locale) ? { status: 'available', file: { id: f.id, name: f.name, size: f.size, pageCount: f.pageCount, publishedAt: f.publishedAt } } : { status: f?.enabled && locale !== 'ja' ? 'review-required' : 'unavailable' }]; })) }));
 }
-function documentEvent(d, p, operation, locale, file) { d.revision++; d.history.push({ at: now(), operation, locale, operator: p.terminal?.name || 'フロント', file: file ? clone(file) : null }); }
+function documentEvent(d, p, operation, locale, file) { d.revision++; d.history.push({ at: now(), operation, locale, operator: workOperator(p).name, file: file ? clone(file) : null }); }
 function registerDocumentDraft(p, b, file) {
   requireFront(p); const d = documentBy(b.kind, b.revision); check(locales.includes(b.locale), '資料の言語を確認してください');
   check(file && /^[a-f0-9-]{36}$/.test(file.id) && typeof file.name === 'string' && /\.pdf$/i.test(file.name) && file.name.length <= 180 && !/[\x00-\x1f\x7f]/.test(file.name), 'PDFファイル名を確認してください');
@@ -119,7 +153,7 @@ function workSummary(entry) {
   return { key: entry.key, kind, id: r.id || room?.roomId, roomId: room?.roomId || (r.from?.startsWith('room:') ? r.from.slice(5) : null), stayId: room?.stayId || r.stayId || null, title: titles[kind], detail: details[kind], createdAt: r.createdAt || r.boardedAt || r.endedAt || null, eta: r.eta || null, subtotal: kind === 'order' ? r.subtotal : undefined, from: r.from, state: meta.state, revision: meta.revision, owner: meta.owner, startedAt: meta.startedAt, completedAt: meta.completedAt };
 }
 function workQueue(data) { return workSources(data).map(workSummary).filter(item => item.state !== 'done'); }
-function workOperator(p) { return p.terminal || { id: 'front-legacy', name: 'フロント端末' }; }
+function workOperator(p) { const t = staffRecord(p); return t ? { id: t.id, name: t.staffName ? `${t.staffName} / ${t.name}` : t.name } : p.terminal || { id: 'front-legacy', name: 'フロント端末' }; }
 function changeWork(entry, p, operation, revision, legacy = false) {
   const previous = workInfo(entry), operator = workOperator(p);
   if (!legacy) check(Number.isSafeInteger(revision) && revision === previous.revision, '別の端末で対応状況が変わりました。最新の状態を確認してください', 409);
@@ -143,6 +177,7 @@ function changeWork(entry, p, operation, revision, legacy = false) {
 function initialRoom(roomId) { return { roomId, name: '', enabled: true, active: false, token: null, accessCode: null, stayId: null, mealStyle: 'dining', vipPerks: { label: '', freeCategories: [], freeMenuIds: [], freeDrinkQuota: 0 }, freeDrinkUsed: 0, currentGuest: null, mealSchedule: null, orders: [], checkoutNotice: null, stay: null, advanceBookingId: null, mealSchedules: {}, housekeeping: {}, undatedMealSchedule: null }; }
 function initialGuideFacilities(status = {}) { return [['bath','大浴場','available'],['privateBath','貸切風呂','available'],['dining','お食事処','open']].map(([id,name,fallback]) => ({ id, name, status: status[id] || fallback, hours: '', location: '', active: true })); }
 function normalizeConfiguration(data) {
+  data.staffTerminals ||= [];
   normalizeDocuments(data);
   data.notificationPolicy = { ...workPolicyDefaults, ...data.notificationPolicy }; data.pendingCallAlerts ||= []; data.defaultCheckoutTime ||= '10:00'; data.masterRevisions ||= {}; data.guideFacilities ||= initialGuideFacilities(data.facilityStatus);
   for (const room of data.rooms) { room.enabled ??= true; room.name ??= ''; }
@@ -235,9 +270,9 @@ function state(p) {
     const { frontPin, vapidKeys, pushSubscriptions, rooms, ...rest } = store;
     const queue = workQueue(store), recentWork = workSources(store).map(workSummary).filter(item => item.state === 'done' && item.completedAt).sort((a,b) => Date.parse(b.completedAt)-Date.parse(a.completedAt)).slice(0,20);
     for (const c of calls.values()) if (c.target === 'front') queue.push({ key: 'call:' + c.id, kind: 'call', id: c.id, title: '内線着信', detail: c.fromLabel, from: c.fromLabel, roomId: c.fromLabel.startsWith('room:') ? c.fromLabel.slice(5) : null, state: c.status === 'ringing' ? 'waiting' : 'working', owner: c.owner || null, createdAt: c.startedAt, startedAt: c.answeredAt || null, revision: 0 });
-    return { ...rest, ...common, workQueue: queue, recentWork, operator: workOperator(p), serverTime: now(), guideFacilities: store.guideFacilities, rooms: rooms.map(r => safeRoom(r, true)), presence: [...presence.values()], ongoingCalls: [...calls.values()].map(c => ({ id: c.id, from: c.fromLabel, target: c.target, status: c.status })) };
+    return { ...rest, ...common, staffSelf: staffRecord(p), staffReceptionSummary: receptionSummary(), staffTerminals: receptionRoster(), workQueue: queue, recentWork, operator: workOperator(p), serverTime: now(), guideFacilities: store.guideFacilities, rooms: rooms.map(r => safeRoom(r, true)), presence: [...presence.values()], ongoingCalls: [...calls.values()].map(c => ({ id: c.id, from: c.fromLabel, target: c.target, status: c.status })) };
   }
-  if (p.role === 'driver') return { ...common, pickupLocations: store.pickupLocations, activePickups: store.activePickups, arrivalAlerts: store.arrivalAlerts, shuttleSchedules: store.shuttleSchedules, missedCalls: store.missedCalls.filter(c => c.target === 'driver'), callLogs: store.callLogs.filter(c => c.from === 'driver' || c.target === 'driver') };
+  if (p.role === 'driver') return { ...common, staffSelf: staffRecord(p), staffReceptionSummary: receptionSummary(), pickupLocations: store.pickupLocations, activePickups: store.activePickups, arrivalAlerts: store.arrivalAlerts, shuttleSchedules: store.shuttleSchedules, missedCalls: store.missedCalls.filter(c => c.target === 'driver'), callLogs: store.callLogs.filter(c => c.from === 'driver' || c.target === 'driver') };
   const r = requireRoom(p);
   return { ...common, documents: guestDocuments(store), room: safeRoom(r), sharedFacilities: store.sharedFacilities.filter(f => f.active !== false || store.facilityReservations.some(x => x.facilityId === f.id && x.roomId === r.roomId && x.stayId === r.stayId)).map(f => ({ ...f, slots: f.slots.map(s => ({ id: s.id, time: s.time, roomId: null })) })), facilityReservations: store.facilityReservations.filter(x => !x.date || (!r.stay?.needsReview && x.date >= r.stay.arrivalDate && x.date <= r.stay.departureDate)).map(x => x.stayId === r.stayId && x.roomId === r.roomId ? { ...x, orderId: undefined } : { facilityId: x.facilityId, slotId: x.slotId, date: x.date, roomId: 'occupied', needsDateConfirmation: x.needsDateConfirmation }), chats: store.chats[r.roomId] || [], requests: store.requests.filter(x => x.roomId === r.roomId).map(({work,...visible})=>visible), missedCalls: store.missedCalls.filter(c => c.target === `room:${r.roomId}` && c.stayId === r.stayId) };
 }
@@ -252,11 +287,8 @@ function run(p,b){
       requireFront(p); const entry = workSources(store).find(item => item.key === b.key); check(entry, 'この依頼は滞在終了などで一覧から外れています', 404);
       result = { ok: true, item: changeWork(entry, p, b.operation, b.revision) }; break;
     }
-    case 'terminal-name': {
-      requireFront(p); const name = str(b.name, 40); check(name, '端末名を入力してください'); const terminal = workOperator(p);
-      for (const entry of workSources(store)) if (entry.record.work?.owner?.id === terminal.id) entry.record.work.owner.name = name;
-      p.terminal = { ...terminal, name }; break;
-    }
+    case 'staff-reception': { result = changeStaffTerminal(p, b); break; }
+    case 'staff-profile': { result = changeStaffTerminal(p, b, true); break; }
 
     case 'booking-create': case 'booking-update': {
       requireFront(p); const existing = b.type === 'booking-update' ? pendingBooking(b.id, b.revision) : null;
@@ -499,5 +531,5 @@ function run(p,b){
 }
 function addArrival(source, party) { store.arrivalAlerts.push({ id: uid(), source, party, createdAt: now(), done: false }); notify('お客様到着・即時お出迎え', `${{ shuttle: '送迎車', car: '自家用車・タクシー', entrance: '玄関QR' }[source]} ${party}`); }
 
-return {upload:(p,b,file)=>{const before=clone(store);try{return registerDocumentDraft(p,b,file);}catch(error){store=before;throw error;}},file:(p,id)=>clone(readableDocument(p,id)),state:p=>clone(state(p)),run,read:()=>clone(store),reset:()=>{store=sampleStore();return clone(store);},arrival:(party)=>{addArrival('entrance',str(party||'玄関でお待ちです',100));return {ok:true};}};
+return {enroll:(p,status)=>registerStaffTerminal(p,status),presence:values=>{presence.clear();for(const value of values)presence.set(value.id,value);},upload:(p,b,file)=>{const before=clone(store);try{return registerDocumentDraft(p,b,file);}catch(error){store=before;throw error;}},file:(p,id)=>clone(readableDocument(p,id)),state:p=>clone(state(p)),run,read:()=>clone(store),reset:()=>{store=sampleStore();return clone(store);},arrival:(party)=>{addArrival('entrance',str(party||'玄関でお待ちです',100));return {ok:true};}};
 };
